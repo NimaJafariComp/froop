@@ -12,6 +12,25 @@ Froop is an independent local-first research application. This document separate
 
 The [Bluetooth Heart Rate Service specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html) defines flags and interval units. The [Battery Service specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html) defines battery level. Bluetooth access depends on device support and authorization.
 
+## Physical MG tests
+
+These experiments used one band. The live tests below ran on firmware 50.44.1.0. We publish aggregate counts only. The band supplied the heart-rate comparison signal, so agreement with it cannot independently validate a pulse measurement.
+
+### Live delivery
+
+- **Phone connection (B92).** With the vendor app closed, the iPhone read the battery field and subscribed to notifications. All 22 heart-rate messages in a short interrupted run carried interval fields. In a separate 74.54-second run, only 19 of 75 carried them. A steady stream of heart-rate reports can mask gaps in beat timing.
+- **Motion and optical controls (B115).** We ran each stream alone, combined them and stopped them separately. The first motion-only run returned 1,699 of 1,700 expected samples per group. The combined run passed all 76 adjacent timing checks across 77 records. After optical shutdown, another 17 motion records arrived without optical data. Heart rate continued after motion shutdown.
+- **Optical comparison (B115).** After removing the baseline, four of six columns matched the band's pulse frequency in both short windows. The remaining two matched in neither window. That leaves emitter identity, red and infrared assignment and oxygen estimation unresolved.
+- **Step counter (B125–B128).** Across 184 consecutive reports the count stayed flat during seated rest and seated arm swings with zero footfalls. A short walk appeared to undercount. A longer walk appeared closer, but the display was recalled after an interruption. Neither walk had a reliable enough reference to report percentage accuracy.
+
+### Stored versus live delivery
+
+A shared phone connection received 41 stored-format records during a wear test (B85). The initiating client was uncertain. Standalone listening (B92) yielded no stored transfer. Listening alone cannot rule out a request-driven sync.
+
+Separately, replay across 32 local research archives found 3,680 live optical packets with the expected 25-value configuration and no stored optical packets (R238). This checks the decoder against retained traffic. It cannot establish what the band saved internally, and some captures failed other continuity checks.
+
+A convincing offline test would recover a known disconnected interval, verify timestamps and sequence continuity, then confirm that reconnecting leaves one durable copy of each record.
+
 ## Signal status
 
 | Signal | Interpretation | Evidence and limits |

@@ -8,7 +8,7 @@
   <a href="research/README.md"><img alt="Research preview" src="https://img.shields.io/badge/status-research_preview-bba2ff?style=flat-square&labelColor=202329"></a>
 </p>
 
-<p align="center"><a href="#run-froop">Run Froop</a> · <a href="#signal-map">Signal map</a> · <a href="#accuracy">Accuracy</a> · <a href="DESIGN.md">Design</a> · <a href="lab/README.md">Signal lab</a> · <a href="research/feature-map.csv">125 research targets</a></p>
+<p align="center"><a href="#run-froop">Run Froop</a> · <a href="#mg-experiment">MG results</a> · <a href="#signal-map">Signal map</a> · <a href="#accuracy">Accuracy</a> · <a href="DESIGN.md">Design</a> · <a href="lab/README.md">Signal lab</a> · <a href="research/feature-map.csv">125 research targets</a></p>
 
 **Froop** is a local-first iPhone app for exploring heart rate, sleep and training load from a wearable. Built by [Nima Jafari](https://github.com/NimaJafariComp). The app records supported Bluetooth readings, keeps a local history and lets you inspect the data behind each estimate.
 
@@ -62,6 +62,22 @@ The current adapter targets **WHOOP MG**. Froop is an independent project. It is
 4. Allow Bluetooth access, connect the selected band and confirm live heart rate before opting into recording.
 
 The filter matches an advertised name. It does not establish device identity cryptographically. Keep configured builds private. Never upload your band code, configuration, recordings, health exports or diagnostic logs to an issue.
+
+## MG experiment
+
+**One WHOOP MG running stock firmware 50.44.1.0 delivered heart rate, motion and optical samples together.** We tested the physical band with separate Mac and iPhone research tools. The screenshots above use synthetic data. The table below reports observations from the band.
+
+| Test | Observed result | What it tells us |
+| --- | --- | --- |
+| Standalone iPhone connection | 75 heart-rate reports in 74.54 seconds with the vendor app closed. Only 19 included beat intervals. | Live heart rate worked. Beat timing had gaps. |
+| Simultaneous streams on Mac | 77 matching motion and optical records in 77.014 seconds, alongside 77 heart-rate reports | The two raw streams shared a consistent time base during this run. |
+| Motion | 7,700 three-axis samples each for acceleration and rotation | About 100 samples/s per sensor. Physical calibration remains open. |
+| Optical | 1,925 values in each of six active columns | About 25 values/s per column. The six columns do not establish six wavelengths. |
+| Selective shutdown | Motion continued after optical stopped. After both stopped, 17 heart-rate reports arrived with zero raw frames. | The connection remained live while the raw streams went quiet. |
+
+**Offline sync remains an open question.** The phone received 41 stored-format records on a shared connection. A standalone listening test saw no transfer. We have yet to demonstrate that Froop can recover a known gap on its own.
+
+[Read the experiment notes](research/README.md#physical-mg-tests) for controls, incomplete runs and replay results.
 
 ## Signal map
 
