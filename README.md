@@ -21,7 +21,7 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 <tr>
 <td width="33%"><img src="docs/images/today.png" alt="Today with Sleep, Recovery and Strain rings above a heart rate trace"></td>
 <td width="33%"><img src="docs/images/sleep.png" alt="Sleep duration, score and recorded time"></td>
-<td width="33%"><img src="docs/images/health.png" alt="Seven-day history and Health Monitor"></td>
+<td width="33%"><img src="docs/images/health.png" alt="Daily heart rate ranges over seven days and Health Monitor"></td>
 </tr>
 <tr><th>Heart rate</th><th>Sleep stages</th><th>Stress Monitor</th></tr>
 <tr>
@@ -31,7 +31,7 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 </tr>
 </table>
 
-*Native simulator screenshots with synthetic recordings. The values illustrate the interface and carry no physiological evidence.*
+*These iPhone simulator screenshots use synthetic recordings and a sample maximum heart rate of 188 bpm. Gaps in the charts represent missing readings. The scores illustrate the interface only.*
 
 - **Today** brings Sleep, Recovery and Strain together. Select a different date to review earlier readings.
 - **Activity** records workouts, supports configurable heart-rate zones and asks you to review suggested workouts before saving.

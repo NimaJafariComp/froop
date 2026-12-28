@@ -155,9 +155,7 @@ struct RecordingStreakCard: View {
                 ProgressView("Checking recording days…")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+        .precisionPanel(tint: Palette.action)
         .task(id: cutoff) {
             do {
                 let value = includeBand

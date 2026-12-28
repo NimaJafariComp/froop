@@ -241,6 +241,7 @@ struct OvernightView: View {
     let openBand: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var coverage: [DateInterval: (through: Date, summary: WindowCoverage.Summary?)] = [:]
     @State private var mainRest: [RestWindow]? = []
     @State private var performance = false
@@ -372,6 +373,8 @@ struct OvernightView: View {
             .accessibilityLabel("Previous night")
             Text(night.period.end, format: night.offset < -6 ? .dateTime.month().day().year() : .dateTime.weekday(.wide).month().day())
                 .font(.subheadline.weight(.semibold))
+                .contentTransition(.opacity)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: night.offset)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel("Night ending \(night.period.end.formatted(date: .complete, time: .omitted))")
@@ -382,7 +385,7 @@ struct OvernightView: View {
             .disabled(offset >= 0)
         }
         .tint(Palette.sleep)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 12))
+        .precisionSurface(tint: Palette.sleep, radius: 15)
     }
 
     private func bandNight(_ night: NightWindow) -> some View {
@@ -401,15 +404,26 @@ struct OvernightView: View {
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.bold())
                         }.foregroundStyle(Palette.sleep)
-                        HStack(alignment: .firstTextBaseline) {
-                            PrecisionValue(value: NightWindow.displayTime(asleep), unit: "", size: 32)
-                            Spacer()
+                        let layout = typeSize >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 12))
+                        layout {
+                            VStack(alignment: .leading, spacing: 5) {
+                                PrecisionValue(value: NightWindow.displayTime(asleep), unit: "", size: 38)
+                                    .contentTransition(reduceMotion ? .identity : .numericText())
+                                Text("\(start, format: .dateTime.hour().minute()) – \(start.addingTimeInterval(span), format: .dateTime.hour().minute())")
+                                    .font(.subheadline.monospacedDigit()).foregroundStyle(Palette.secondaryText)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
                             if let percent = score.sleep {
-                                Text("\(percent)%").font(.title2.bold()).foregroundStyle(Palette.sleep)
+                                if typeSize >= .xxLarge {
+                                    Text("Sleep score \(percent)%").font(.headline).foregroundStyle(Palette.sleep)
+                                } else {
+                                    MetricDial(metric: .sleep, summary: nil, scores: score, showsLabels: false)
+                                        .frame(width: 86)
+                                        .accessibilityLabel("Sleep score \(percent) percent")
+                                }
                             }
                         }
-                        Text("\(start, format: .dateTime.hour().minute()) – \(start.addingTimeInterval(span), format: .dateTime.hour().minute())")
-                            .font(.subheadline.monospacedDigit())
                         if let minutes = score.midpointDeviationMinutes {
                             Text("Your sleep midpoint varied by \(minutes) min across \(score.sleepNights + 1) nights.")
                         } else {
@@ -417,7 +431,15 @@ struct OvernightView: View {
                         }
                         Text("Experimental · Saved on your band").font(.caption).foregroundStyle(Palette.secondaryText)
                     }
-                    .font(.subheadline).multilineTextAlignment(.leading).precisionPanel()
+                    .font(.subheadline).multilineTextAlignment(.leading)
+                    .padding(PrecisionLayout.panelInset)
+                    .background {
+                        FroopAtmosphere(animated: false, colors: [Palette.sleep, Palette.activity, Palette.sleep])
+                            .opacity(0.65)
+                            .mask(LinearGradient(colors: [.clear, .white], startPoint: .leading, endPoint: .trailing))
+                            .clipShape(.rect(cornerRadius: PrecisionLayout.panelRadius))
+                    }
+                    .precisionSurface(tint: Palette.sleep)
                 }.buttonStyle(.plain).privacySensitive()
             }
         }
@@ -475,8 +497,14 @@ struct OvernightView: View {
                             duration("Recorded on iPhone", summary.seconds)
                             duration("Time missing", summary.missing)
                         }
-                        ProgressView(value: summary.seconds, total: max(1, window.duration))
-                            .tint(Palette.sleep).accessibilityHidden(true)
+                        Capsule().fill(Palette.sleep.opacity(0.13))
+                            .overlay(alignment: .leading) {
+                                GeometryReader { proxy in
+                                    Capsule().fill(Palette.sleep.gradient)
+                                        .frame(width: proxy.size.width * min(1, summary.seconds / max(1, window.duration)))
+                                }
+                            }
+                            .frame(height: 8).accessibilityHidden(true)
                     } else {
                         Text("No continuous iPhone recording").font(.headline)
                     }

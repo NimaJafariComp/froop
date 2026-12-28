@@ -98,7 +98,7 @@ struct HomeView: View {
                                 Label("Sleep", systemImage: "moon.fill")
                                     .font(.headline).foregroundStyle(Palette.sleep)
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+                                    .precisionSurface(tint: Palette.sleep)
                             }
                             .accessibilityHint("Open bedtimes, naps and MG recordings")
                         }
@@ -399,7 +399,7 @@ struct HomeView: View {
 
     private func overview(night: WindowCoverage.Summary?, day: WindowCoverage.Summary?, scores: NightEstimate?) -> some View {
         let recorded = (night?.seconds ?? 0) > 0 || (day?.seconds ?? 0) > 0
-        return VStack(spacing: 14) {
+        return VStack(spacing: 10) {
             MetricStrip(space: self.scores, night: recorded ? night : nil, day: recorded ? day : nil, scores: scores, obscured: pinned && !typeSize.isAccessibilitySize, select: openMetric)
                 .accessibilityHidden(pinned && !typeSize.isAccessibilitySize)
                 .onGeometryChange(for: Bool.self) { geometry in
@@ -408,10 +408,13 @@ struct HomeView: View {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { pinned = visible }
                 }
             if day?.loadProfile?.recordedStrain != nil {
-                Text((day?.storedSeconds ?? 0) > 0 ? "Strain includes saved band history · Out of 21" : "Strain is out of 21 and covers recorded time only.")
-                    .font(.footnote).foregroundStyle(Palette.secondaryText)
+                Text((day?.storedSeconds ?? 0) > 0 ? "Experimental · Strain includes band history · 0–21" : "Experimental · Recorded strain · 0–21")
+                    .font(.caption).foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
             } else {
+                if scores?.sleep != nil || scores?.recovery != nil {
+                    Text("Experimental scores").font(.caption).foregroundStyle(Palette.secondaryText)
+                }
                 Button { calibration = true } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "circle.dashed")
@@ -424,12 +427,7 @@ struct HomeView: View {
         }
         .padding(.top, 12)
         .padding(.bottom, 6)
-        .background {
-            LinearGradient(colors: [Palette.sleep.opacity(0.14), Palette.pulse.opacity(0.06), Palette.activity.opacity(0.14)],
-                           startPoint: .leading, endPoint: .trailing)
-                .mask(LinearGradient(colors: [.clear, .white, .clear], startPoint: .top, endPoint: .bottom))
-                .padding(.horizontal, -20)
-        }
+        .background { FroopAtmosphere(animated: tab == .today && !pinned).padding(.horizontal, -PrecisionLayout.margin) }
     }
 
     private var cardHeader: some View {
@@ -446,7 +444,7 @@ struct HomeView: View {
     private func lastNight(_ night: NightWindow?, seconds: TimeInterval?, scores: NightEstimate?) -> some View {
         let diary = night.flatMap { $0.mainRest(in: rests ?? []) }
         return LastNightCard(title: offset == 0 ? "Last night" : "Overnight", coverage: seconds, diary: diary, scores: scores) { openMetric(.sleep) }
-                .precisionPanel()
+                .precisionPanel(tint: Palette.sleep)
                 .accessibilityIdentifier("Night coverage")
     }
 
@@ -495,7 +493,7 @@ struct HomeView: View {
             BandStepLink(day: date)
         }
         .font(.subheadline).monospacedDigit().multilineTextAlignment(.leading)
-        .padding(16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 17))
+        .precisionPanel(tint: Palette.activity)
         .buttonStyle(.plain)
     }
 
@@ -527,7 +525,7 @@ struct HomeView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 17))
+                .precisionPanel(tint: Palette.activity)
             }
             Button { if reviewing { openActivity() } else { tab = .band } } label: {
                 HStack(alignment: .top, spacing: 12) {
@@ -542,8 +540,7 @@ struct HomeView: View {
                     }
                     .font(.subheadline).multilineTextAlignment(.leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(Palette.forest, in: RoundedRectangle(cornerRadius: 17))
+                .precisionPanel(tint: Palette.action)
             }
             .buttonStyle(.plain)
             if evening {
@@ -560,9 +557,22 @@ struct HomeView: View {
     }
 
     private func connection(compact: Bool = false) -> some View {
-        let inline = compact && !typeSize.isAccessibilitySize
+        let inline = compact && typeSize < .xxLarge
         let flow = inline ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 0))
         return flow {
+            if inline {
+                Button {
+                    if !receiver.active { receiver.scan() }
+                    tab = .live
+                } label: {
+                    Label("Find my MG", systemImage: "waveform.path.ecg")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.action)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityHint("Connect for live heart rate")
+            }
             if layout?.hideMetrics == false, offset == 0 {
                 HStack {
                     if !inline && !typeSize.isAccessibilitySize {
@@ -577,24 +587,28 @@ struct HomeView: View {
                     .accessibilityLabel("Heart rate trends")
                 }.layoutPriority(inline ? 1 : 0)
             }
-            TimelineView(.animation(minimumInterval: 0.5, paused: !receiver.session.hasNotifications)) { _ in
-                let now = ContinuousClock.now
-                let showDetails = layout?.hideMetrics == false && offset == 0 && !receiver.relaying
-                let status = showDetails ? "Open Live for device details" : "Open Live"
-                if receiver.recorder.failure != nil {
-                    connectionButton("Recording stopped", detail: "Open Live to resume")
-                } else if !receiver.active {
-                    connectionButton("Find my MG", detail: inline ? "Live heart rate" : "Connect for live heart rate.")
-                } else if let sample = receiver.session.current(at: now) {
-                    let title = receiver.recorder.recording ? "Recording from MG" : "Live session"
-                    let detail = receiver.recorder.recording && showDetails ? "Saving readings on this iPhone" : status
-                    connectionButton(title, detail: detail, bpm: showDetails ? sample.bpm : nil, now: now)
-                } else {
-                    connectionButton(receiver.session.hasNotifications ? "Signal paused" : "Connecting to MG", detail: status)
+            if !inline {
+                TimelineView(.animation(minimumInterval: 0.5, paused: !receiver.session.hasNotifications)) { _ in
+                    let now = ContinuousClock.now
+                    let showDetails = layout?.hideMetrics == false && offset == 0 && !receiver.relaying
+                    let status = showDetails ? "Open Live for device details" : "Open Live"
+                    if receiver.recorder.failure != nil {
+                        connectionButton("Recording stopped", detail: "Open Live to resume")
+                    } else if !receiver.active {
+                        connectionButton("Find my MG", detail: "Connect for live heart rate.")
+                    } else if let sample = receiver.session.current(at: now) {
+                        let title = receiver.recorder.recording ? "Recording from MG" : "Live session"
+                        let detail = receiver.recorder.recording && showDetails ? "Saving readings on this iPhone" : status
+                        connectionButton(title, detail: detail, bpm: showDetails ? sample.bpm : nil, now: now)
+                    } else {
+                        connectionButton(receiver.session.hasNotifications ? "Signal paused" : "Connecting to MG", detail: status)
+                    }
                 }
             }
         }
-        .precisionPanel()
+        .padding(.horizontal, PrecisionLayout.panelInset)
+        .padding(.vertical, inline ? 2 : PrecisionLayout.panelInset)
+        .precisionSurface(tint: inline ? Palette.action : Palette.heart)
     }
 
     private func connectionButton(_ title: String, detail: String, bpm: UInt16? = nil,
@@ -667,9 +681,10 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 18).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Palette.action.opacity(0.11), in: Capsule())
-                .overlay(Capsule().strokeBorder(Palette.action.opacity(0.26)))
                 .foregroundStyle(Palette.action)
+                .background(LinearGradient(colors: [Palette.action.opacity(0.19), Palette.action.opacity(0.055)],
+                                           startPoint: .leading, endPoint: .trailing), in: Capsule())
+                .overlay(Capsule().strokeBorder(Palette.action.opacity(0.32)))
             }
             .accessibilityIdentifier("home.workout")
             Button { journalDay = JournalDay(id: date) } label: {
@@ -757,7 +772,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 16)
-            .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+            .precisionSurface(tint: Palette.activity)
 
         }
     }
@@ -959,7 +974,7 @@ private struct StoredPulsePanel: View {
                     }
                     if result.conflicts > 0 { Text("Conflicting readings were left out.") }
                 }
-                .font(.footnote).precisionPanel().privacySensitive()
+                .font(.footnote).precisionPanel(tint: Palette.heart).privacySensitive()
             } else if failed {
                 Button("Couldn’t load band history. Try again") { retry.toggle() }
             }
@@ -1041,7 +1056,7 @@ struct DailyHeartRate: View {
                             .font(.footnote).foregroundStyle(Palette.secondaryText).padding(.top, 6)
                         if conflicts > 0 { Text("Conflicting readings were left out.").font(.footnote) }
                     } else if let coverage, coverage.storedSeconds > 0 {
-                        Text("Band history adds \(NightWindow.displayTime(coverage.storedSeconds)) to your coverage. The chart shows iPhone recordings.")
+                        Text("Band history adds \(NightWindow.displayTime(coverage.storedSeconds)). The chart shows iPhone readings.")
                             .font(.footnote).foregroundStyle(Palette.secondaryText).padding(.top, 6)
                     } else if let average = coverage?.average, !(low...high).contains(Int(average.rounded())) {
                         Text("The average includes a reading just before the window. The range uses only readings inside it.")
@@ -1060,7 +1075,7 @@ struct DailyHeartRate: View {
                         details
                     }
                 }
-                .precisionPanel()
+                .precisionPanel(tint: Palette.heart)
             } else if failed {
                 Button("Can’t load heart rate. Review readings", action: open).padding(.top, 20)
             } else if overnight && loaded {
@@ -1076,6 +1091,7 @@ struct DailyHeartRate: View {
             }
             if showStored && (overnight || failed || (loaded && !bandOnly)) {
                 StoredPulsePanel(database: database, day: day, through: min(refresh ?? day.end, day.end))
+                    .padding(.top, 10)
             }
         }
         .task(id: Request(refresh: refresh, showStored: showStored)) {
@@ -1168,7 +1184,8 @@ struct DailyHeartRate: View {
     private func metric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.caption.weight(.medium)).foregroundStyle(Palette.secondaryText)
-            Text(value).font(.title3.weight(.semibold).monospacedDigit())
+            Text(value).font(.title2.weight(.semibold).monospacedDigit())
+                .minimumScaleFactor(0.83)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -1474,7 +1491,8 @@ struct RateChart: View {
                         RuleMark(x: .value("Time", bin.center), yStart: .value("Low", value.low),
                                  yEnd: .value("High", value.high))
                             .lineStyle(StrokeStyle(lineWidth: daily && days <= 7 ? 8 : 2, lineCap: .round))
-                            .foregroundStyle(Palette.heart)
+                            .foregroundStyle(LinearGradient(colors: [Palette.heart, Palette.heart.opacity(0.66)],
+                                                            startPoint: .top, endPoint: .bottom))
                     }
                 }
             }
@@ -1486,6 +1504,13 @@ struct RateChart: View {
         }
         .chartXScale(domain: period.start...period.end)
         .chartYScale(domain: .automatic(includesZero: showingCoverage))
+        .chartYAxis {
+            AxisMarks(values: .automatic(desiredCount: previewOnly ? 3 : 5)) {
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [3, 4]))
+                    .foregroundStyle(Palette.secondaryText.opacity(0.4))
+                AxisValueLabel()
+            }
+        }
         .chartXAxis {
             if daily {
                 AxisMarks(values: grid.bins.enumerated().compactMap { index, bin in
@@ -1498,7 +1523,7 @@ struct RateChart: View {
             } else {
                 let stride = typeSize.isAccessibilitySize ? (overnight ? 4 : 12) : (overnight ? 2 : 6)
                 AxisMarks(values: .stride(by: .hour, count: stride)) {
-                    AxisGridLine()
+                    if !previewOnly { AxisGridLine() }
                     AxisValueLabel(format: .dateTime.hour())
                 }
             }
@@ -1517,7 +1542,7 @@ struct RateChart: View {
                 }
             })
         }
-        .frame(height: previewOnly ? 72 : (daily || typeSize.isAccessibilitySize ? 164 : 112))
+        .frame(height: previewOnly ? 90 : (daily || typeSize.isAccessibilitySize ? 164 : 112))
     }
 
     @ChartContentBuilder

@@ -224,22 +224,28 @@ struct CoachTodayCard: View {
     let open: () -> Void
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Label("Froop Coach", systemImage: "sparkles").font(.headline).foregroundStyle(Palette.action)
-                    Spacer()
-                    if coach.busy { ProgressView() }
-                    Image(systemName: "chevron.right").font(.caption.bold())
+            HStack(spacing: 12) {
+                CoachMark(engaged: coach.busy)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Froop Coach").font(.headline)
+                        Spacer()
+                        if coach.busy { ProgressView() }
+                        Image(systemName: "chevron.right").font(.caption.bold())
+                    }
+                    if let date = coach.briefingDate, Calendar.current.isDateInToday(date), let summary = coach.briefing {
+                        Text(summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                        Text("Updated " + date.formatted(date: .omitted, time: .shortened) + " · Ask a follow-up").font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                    } else {
+                        Text(coach.failure ?? (coach.connected ? (coach.busy ? "Reviewing your day…" : "Get today’s briefing or ask about your week.") : "Ask about today’s readings."))
+                            .foregroundStyle(Palette.secondaryText).font(.subheadline)
+                    }
                 }
-                if let date = coach.briefingDate, Calendar.current.isDateInToday(date), let summary = coach.briefing {
-                    Text(summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    Text("Updated " + date.formatted(date: .omitted, time: .shortened) + " · Ask a follow-up").font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                } else {
-                    Text(coach.failure ?? (coach.connected ? (coach.busy ? "Reviewing your day…" : "Get today’s briefing or ask about your week.") : "Ask about your sleep, recovery and training."))
-                        .foregroundStyle(Palette.secondaryText).font(.subheadline)
-                }
-            }.multilineTextAlignment(.leading).precisionPanel()
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .precisionSurface(tint: Palette.sleep)
         }.buttonStyle(.plain).privacySensitive().accessibilityIdentifier("coach.today")
     }
 }
@@ -308,7 +314,7 @@ struct CoachView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(Palette.action)
+            CoachMark(engaged: coach.busy)
             Text("What stands out today?").font(.title.bold())
             Text("Get a short briefing, compare nights or ask how to plan your next workout.")
             Text("Connect an eligible ChatGPT plan. Your questions and briefings use your plan or available credits. Signing in alone sends no health readings.")

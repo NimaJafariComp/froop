@@ -55,6 +55,7 @@
 		B49000000000000000000003 /* CoachTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000003 /* CoachTransport.swift */; };
 		B49000000000000000000002 /* CoachContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000002 /* CoachContext.swift */; };
 		B49000000000000000000005 /* CoachRetrieval.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000005 /* CoachRetrieval.swift */; };
+		B49000000000000000000006 /* FroopAtmosphere.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000006 /* FroopAtmosphere.swift */; };
 		B49000000000000000000001 /* CoachCallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000001 /* CoachCallback.swift */; };
 		B49000000000000000000000 /* CoachAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000000 /* CoachAccount.swift */; };
 		B10000000000000000000046 /* LifeCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000046 /* LifeCharts.swift */; };
@@ -142,6 +143,7 @@
 		F49000000000000000000003 /* CoachTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachTransport.swift; sourceTree = "<group>"; };
 		F49000000000000000000002 /* CoachContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachContext.swift; sourceTree = "<group>"; };
 		F49000000000000000000005 /* CoachRetrieval.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachRetrieval.swift; sourceTree = "<group>"; };
+		F49000000000000000000006 /* FroopAtmosphere.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FroopAtmosphere.swift; sourceTree = "<group>"; };
 		F49000000000000000000001 /* CoachCallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachCallback.swift; sourceTree = "<group>"; };
 		F49000000000000000000000 /* CoachAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachAccount.swift; sourceTree = "<group>"; };
 		F10000000000000000000046 /* LifeCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCharts.swift; sourceTree = "<group>"; };
@@ -274,6 +276,7 @@
 				F49000000000000000000003 /* CoachTransport.swift */,
 				F49000000000000000000002 /* CoachContext.swift */,
 				F49000000000000000000005 /* CoachRetrieval.swift */,
+				F49000000000000000000006 /* FroopAtmosphere.swift */,
 				F49000000000000000000001 /* CoachCallback.swift */,
 				F49000000000000000000000 /* CoachAccount.swift */,
 				F10000000000000000000046 /* LifeCharts.swift */,
@@ -403,6 +406,7 @@
 				B49000000000000000000003 /* CoachTransport.swift in Sources */,
 				B49000000000000000000002 /* CoachContext.swift in Sources */,
 				B49000000000000000000005 /* CoachRetrieval.swift in Sources */,
+				B49000000000000000000006 /* FroopAtmosphere.swift in Sources */,
 				B49000000000000000000001 /* CoachCallback.swift in Sources */,
 				B49000000000000000000000 /* CoachAccount.swift in Sources */,
 				B10000000000000000000046 /* LifeCharts.swift in Sources */,

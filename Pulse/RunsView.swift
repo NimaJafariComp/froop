@@ -537,7 +537,7 @@ struct RunsView: View {
         }
         .buttonStyle(.borderless)
         .tint(.primary)
-        .precisionPanel()
+        .precisionPanel(tint: Palette.activity)
         .padding(.horizontal, PrecisionLayout.margin)
         .padding(.vertical, 10)
     }
@@ -650,6 +650,8 @@ private struct WorkoutWeek: View {
     @Binding var offset: Int
     @Binding var showStrain: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var daySelection
 
     private struct Day: Identifiable {
         let id: Int
@@ -749,15 +751,24 @@ private struct WorkoutWeek: View {
                     Button { offset = day.id } label: {
                         VStack(spacing: 3) {
                             if longest > 0 {
-                                RoundedRectangle(cornerRadius: 2).fill(Palette.activity.opacity(selected ? 1 : 0.55))
-                                    .frame(width: 12, height: 46 * day.activity.seconds / longest)
-                                    .frame(height: 46, alignment: .bottom)
+                                Capsule().fill(Palette.activity.opacity(0.09))
+                                    .frame(width: 10, height: 52)
+                                    .overlay(alignment: .bottom) {
+                                        Capsule().fill(Palette.activity.gradient)
+                                            .opacity(selected ? 1 : 0.55)
+                                            .frame(height: 52 * day.activity.seconds / longest)
+                                    }
                             }
                             Text(day.date, format: .dateTime.weekday(.narrow)).foregroundStyle(Palette.secondaryText)
                             Text(day.date, format: .dateTime.day()).bold().monospacedDigit()
                                 .foregroundStyle(selected ? Palette.night : Color.primary)
                                 .frame(minWidth: 30, minHeight: 30)
-                                .background(selected ? Palette.activity : Palette.upper, in: Circle())
+                                .background {
+                                    if selected {
+                                        Circle().fill(Palette.activity)
+                                            .matchedGeometryEffect(id: "day", in: daySelection)
+                                    }
+                                }
                                 .overlay(alignment: .bottom) {
                                     if !day.activity.runs.isEmpty {
                                         Circle().fill(selected ? Palette.night : Palette.activity)
@@ -775,6 +786,7 @@ private struct WorkoutWeek: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: offset)
             if longest > 0 {
                 Text("Heart rate recorded during workouts, by start day")
                     .font(.caption).foregroundStyle(Palette.secondaryText)

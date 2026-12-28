@@ -34,11 +34,16 @@ enum DailyMetric: String, CaseIterable, Identifiable {
     }
 }
 
-private struct MetricDial: View {
+struct MetricDial: View {
     let metric: DailyMetric
     let summary: WindowCoverage.Summary?
     var scores: NightEstimate?
     var large = false
+    var showsLabels = true
+    var alignScores = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .title2) private var scoreSize: CGFloat = 24
+    @State private var revealed = false
 
     private var estimate: Double? { metric == .strain ? summary?.loadProfile?.recordedStrain : metric.percent(scores).map(Double.init) }
     private var symbol: String {
@@ -54,37 +59,83 @@ private struct MetricDial: View {
         return "No score yet"
     }
     var body: some View {
-        VStack(spacing: large ? 9 : 6) {
-            ZStack {
-                Circle().fill(RadialGradient(colors: [metric.tint.opacity(0.16), metric.tint.opacity(0.025)],
-                                             center: .center, startRadius: 0, endRadius: large ? 72 : 40))
-                if let estimate {
-                    let progress = estimate / (metric == .strain ? 21 : 100)
-                    Circle().stroke(metric.tint.opacity(0.16), lineWidth: large ? 9 : 6)
-                    if progress > 0 {
-                        Circle().trim(from: 0, to: progress)
-                            .stroke(AngularGradient(colors: [metric.tint.opacity(0.55), metric.tint], center: .center,
-                                                    startAngle: .zero, endAngle: .degrees(progress * 360)),
-                                    style: StrokeStyle(lineWidth: large ? 9 : 6, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
+        VStack(spacing: large ? 9 : 5) {
+            if let estimate {
+                dial(estimate)
+                    .onAppear { revealed = true }
+            } else {
+                Image(systemName: symbol)
+                    .font(large ? .largeTitle : .title2)
+                    .foregroundStyle(metric.tint)
+                    .frame(width: 50, height: 50)
+                    .background(metric.tint.opacity(0.1), in: Circle())
+                    .overlay(Circle().strokeBorder(metric.tint.opacity(0.28)))
+                    .frame(maxWidth: alignScores ? 108 : 50)
+                    .aspectRatio(1, contentMode: .fit)
+            }
+            if showsLabels {
+                HStack(spacing: 4) {
+                    if estimate != nil {
+                        Image(systemName: symbol).font(.caption2).foregroundStyle(metric.tint)
                     }
-                    Text(metric == .strain ? estimate.formatted(.number.precision(.fractionLength(1))) : "\(Int(estimate))%")
-                        .font(.system(size: large ? 34 : 21, weight: .semibold, design: .rounded))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.54).padding(8)
-                } else {
-                    Circle().stroke(metric.tint.opacity(0.42), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 6]))
-                    Image(systemName: symbol).font(.system(size: large ? 35 : 23, weight: .medium))
-                        .foregroundStyle(metric.tint.gradient)
+                    Text(metric.rawValue).font(.subheadline.weight(.semibold))
+                }
+                if large || estimate == nil {
+                    Text(caption).font(.caption).foregroundStyle(estimate == nil ? Palette.secondaryText : metric.tint)
                 }
             }
-            .aspectRatio(1, contentMode: .fit)
-            .frame(maxWidth: large ? 126 : 74)
-            .padding(4)
-            Text(metric.rawValue).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-            Text(caption).font(.caption).foregroundStyle(estimate == nil ? Palette.secondaryText : metric.tint)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+    private func dial(_ score: Double) -> some View {
+        let progress = min(1, max(0, score / (metric == .strain ? 21 : 100)))
+        let stroke: CGFloat = large ? 10 : 7
+        let label = metric == .strain ? score.formatted(.number.precision(.fractionLength(1))) : "\(Int(score))"
+        let fraction = reduceMotion || revealed ? progress : 0
+        return ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [Palette.night.opacity(0.86), metric.tint.opacity(0.11)],
+                                     center: .center, startRadius: 6, endRadius: large ? 78 : 52))
+            Canvas { context, size in
+                let radius = min(size.width, size.height) / 2
+                let count = metric == .strain ? 21 : 50
+                context.translateBy(x: size.width / 2, y: size.height / 2)
+                for tick in 0..<count {
+                    let major = tick.isMultiple(of: metric == .strain ? 7 : 5)
+                    var path = Path()
+                    path.move(to: CGPoint(x: 0, y: -radius + 1))
+                    path.addLine(to: CGPoint(x: 0, y: -radius + (major ? 6 : 3.5)))
+                    context.stroke(path, with: .color(metric.tint.opacity(major ? 0.92 : 0.5)), lineWidth: major ? 1.4 : 0.8)
+                    context.rotate(by: .degrees(360 / Double(count)))
+                }
+            }.accessibilityHidden(true)
+            ZStack {
+                Circle().stroke(metric.tint.opacity(0.16), lineWidth: stroke)
+                if progress > 0 {
+                    Circle().trim(from: 0, to: fraction)
+                        .stroke(AngularGradient(colors: [metric.tint.opacity(0.56), metric.tint, metric.tint],
+                                                center: .center, startAngle: .zero, endAngle: .degrees(360 * progress)),
+                                style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.55), value: fraction)
+                }
+            }.padding(8 + stroke / 2)
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(label)
+                    .font(.system(size: scoreSize * (large ? 1.44 : 1), weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: score))
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: score)
+                if metric != .strain {
+                    Text("%").font(large ? .headline : .footnote.weight(.semibold)).foregroundStyle(metric.tint)
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, large ? 21 : 16)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: large ? 156 : 108)
     }
 }
 
@@ -100,6 +151,7 @@ struct MetricStrip: View {
 
     var body: some View {
         let stacked = type.isAccessibilitySize && !compact
+        let hasScores = scores?.sleep != nil || scores?.recovery != nil || day?.loadProfile?.recordedStrain != nil
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 6))
         return layout {
             ForEach(DailyMetric.allCases) { metric in
@@ -109,7 +161,8 @@ struct MetricStrip: View {
                         Text(metric.rawValue).font(.subheadline.weight(.semibold)).foregroundStyle(metric.tint)
                             .lineLimit(1).minimumScaleFactor(0.72).frame(maxWidth: .infinity, minHeight: 44)
                     } else {
-                        MetricDial(metric: metric, summary: summary, scores: scores).contentShape(Rectangle())
+                        MetricDial(metric: metric, summary: summary, scores: scores, alignScores: hasScores)
+                            .contentShape(Rectangle())
                     }
                 }
                 .pulseSource(metric.source(compact: compact), in: space)
@@ -190,7 +243,7 @@ struct MetricView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     readout
-                    factors.precisionPanel()
+                    factors.precisionPanel(tint: metric.tint)
                     switch metric {
                     case .sleep: sleepReview
                     case .recovery:
@@ -388,7 +441,7 @@ struct MetricView: View {
                     .font(.subheadline.bold()).foregroundStyle(Palette.sleep).frame(minHeight: 44)
             }
         }
-        .precisionPanel()
+        .precisionPanel(tint: metric.tint)
         .padding(.vertical, 12)
     }
 
@@ -416,7 +469,7 @@ struct MetricView: View {
                 }
             }
             .multilineTextAlignment(.leading)
-            .precisionPanel()
+            .precisionPanel(tint: Palette.pulse)
         }
         .accessibilityIdentifier("recovery.coverage")
     }
@@ -605,7 +658,7 @@ struct MetricView: View {
                 Image(systemName: "chevron.up").foregroundStyle(.secondary)
             }
             .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 48)
-            .background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+            .precisionSurface(tint: Palette.activity)
         }
         .padding(.horizontal, 20).padding(.vertical, 5)
     }

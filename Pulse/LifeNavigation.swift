@@ -59,9 +59,10 @@ struct LifeBackdrop: View {
 
     var body: some View {
         LinearGradient(stops: [
-            .init(color: timeline ? Palette.plum : Palette.night, location: 0),
+            .init(color: timeline ? Palette.plum : Palette.upper.opacity(0.45), location: 0),
             .init(color: Palette.night, location: timeline ? 0.40 : 0.56)
         ], startPoint: .top, endPoint: .bottom)
+        .background(Palette.night)
         .ignoresSafeArea()
     }
 }
@@ -127,9 +128,32 @@ struct PulseBadge: View {
     }
 }
 
+struct CoachMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var engaged = false
+
+    var body: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Palette.activity.opacity(0.28), .clear],
+                                         center: .center, startRadius: 0, endRadius: 24))
+            ForEach(0..<3, id: \.self) { i in
+                Ellipse()
+                    .stroke([Palette.sleep, Palette.activity, Palette.action][i], lineWidth: 1.2)
+                    .frame(width: 24, height: 37)
+                    .rotationEffect(.degrees(Double(i * 60 + 20) + (engaged && !reduceMotion ? 60 : 0)))
+            }
+            Image(systemName: "sparkle").font(.system(size: 15, weight: .medium))
+        }
+        .frame(width: 44, height: 44)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: engaged)
+        .accessibilityHidden(true)
+    }
+}
+
 struct LifeDock: View {
     @Binding var tab: PulseTab
     @State private var showCoach = false
+    @Namespace private var coachTransition
     @Environment(\.dynamicTypeSize) private var type
     @Namespace private var highlight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -148,22 +172,19 @@ struct LifeDock: View {
             .pulseGlass(in: Capsule())
 
             Button { showCoach = true } label: {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Palette.action)
-                    .frame(width: 36, height: 36)
-                    .overlay(Circle().strokeBorder(LinearGradient(colors: [Palette.action, Palette.activity],
-                                                               startPoint: .topLeading, endPoint: .bottomTrailing),
-                                                   lineWidth: 1.5))
+                CoachMark(engaged: showCoach)
                     .frame(width: 56, height: 56)
                     .contentShape(Circle())
             }
             .pulseGlass(in: Circle(), interactive: true)
+            .pulseSource("coach", in: coachTransition)
             .accessibilityLabel("Froop Coach")
             .accessibilityIdentifier("dock.coach")
         }
         .glassGroup()
-        .sheet(isPresented: $showCoach) { CoachView() }
+        .sheet(isPresented: $showCoach) {
+            CoachView().pulseDetail("coach", in: coachTransition, reduceMotion: reduceMotion)
+        }
         .buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 5)
         .sensoryFeedback(.selection, trigger: tab)
         .background {
@@ -178,7 +199,9 @@ struct LifeDock: View {
             tab = destination
         } label: {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(height: 24)
+                Image(systemName: symbol).font(.title3)
+                    .scaleEffect(selected && !reduceMotion ? 1.08 : 1)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(height: 24)
                     .overlay {
                         if destination == .health {
                             Image(systemName: "waveform.path.ecg")
@@ -219,15 +242,29 @@ struct LifeMenu: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("My MG").lifeCaption().foregroundStyle(.secondary)
-                row("Live", "waveform.path.ecg") { tab = .live }
-                row("Band data", "sensor.tag.radiowaves.forward") { tab = .band }
-                row("Calibration Timeline", "circle.dashed") { timeline = true }
+                VStack(spacing: 0) {
+                    row("Live", "waveform.path.ecg") { tab = .live }
+                    Divider().padding(.leading, 44)
+                    row("Band data", "sensor.tag.radiowaves.forward") { tab = .band }
+                    Divider().padding(.leading, 44)
+                    row("Calibration Timeline", "circle.dashed") { timeline = true }
+                }
+                .padding(.horizontal, 16)
+                .precisionSurface(tint: Palette.activity)
                 Text("Personal").lifeCaption().foregroundStyle(.secondary).padding(.top, 14)
-                row("Froop Coach", "sparkles") { coach = true }
-                row("Settings & privacy", "gearshape") { settings = true }
-                row("Apps", "square.grid.2x2") { tab = .apps }
-                row("Community", "person.3") { tab = .community }
-                row("Journal", "book.closed") { journal = true }
+                VStack(spacing: 0) {
+                    row("Froop Coach", "sparkles") { coach = true }
+                    Divider().padding(.leading, 44)
+                    row("Settings & privacy", "gearshape") { settings = true }
+                    Divider().padding(.leading, 44)
+                    row("Apps", "square.grid.2x2") { tab = .apps }
+                    Divider().padding(.leading, 44)
+                    row("Community", "person.3") { tab = .community }
+                    Divider().padding(.leading, 44)
+                    row("Journal", "book.closed") { journal = true }
+                }
+                .padding(.horizontal, 16)
+                .precisionSurface(tint: Palette.sleep)
                 FeatureLink(.more, "Connections, permissions and community")
                 DisclosureGroup("Service availability") {
                     VStack(alignment: .leading, spacing: 12) {
@@ -238,7 +275,7 @@ struct LifeMenu: View {
                     .font(.subheadline).padding(.top, 10)
                 }
                 .padding(16)
-                .background(Palette.forest, in: RoundedRectangle(cornerRadius: 14))
+                .precisionSurface()
             }
             .padding(16)
         }
@@ -255,13 +292,13 @@ struct LifeMenu: View {
     private func row(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 15) {
-                Image(systemName: symbol).foregroundStyle(Palette.action).frame(width: 26)
+                Image(systemName: symbol).foregroundStyle(Palette.action).frame(width: 30, height: 30).background(Palette.action.opacity(0.08), in: Circle())
                 Text(title).font(.subheadline.weight(.semibold))
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
             }
             .padding(.vertical, 14).contentShape(Rectangle())
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.secondaryText.opacity(0.16)).frame(height: 0.6) }
+
         }
         .buttonStyle(.plain).accessibilityLabel(title)
     }

@@ -184,7 +184,7 @@ private struct ExperimentalStageReview: View {
                     .font(.footnote).frame(minHeight: 44)
             }
         }
-        .font(.subheadline).precisionPanel()
+        .font(.subheadline).precisionPanel(tint: Palette.sleep)
         .task(id: key) {
             result = nil
             failed = false
@@ -228,10 +228,12 @@ struct StageSparkline: View {
 
 private struct StagePlot: View {
     let night: SleepTimeline
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var cursor: Date?
 
     var body: some View {
         let window = night.window
+        let selected = cursor.flatMap { night.span(at: $0) }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Overnight").lifeCaption()
@@ -250,8 +252,11 @@ private struct StagePlot: View {
                             .lineStyle(StrokeStyle(lineWidth: 1.5))
                     }
                     BarMark(xStart: .value("Start", span.interval.start), xEnd: .value("End", span.interval.end),
-                            y: .value("Stage", span.stage.lane), height: .fixed(14))
-                        .foregroundStyle(span.stage.color).cornerRadius(3)
+                            y: .value("Stage", span.stage.lane), height: .fixed(21))
+                        .foregroundStyle(span.stage.color.gradient).cornerRadius(5)
+                        .opacity(cursor == nil || selected?.id == span.id ? 1 : 0.52)
+                        .accessibilityLabel(span.stage.rawValue)
+                        .accessibilityValue("\(window.clockTime(span.interval.start)) to \(window.clockTime(span.interval.end))")
                 }
                 if let cursor {
                     RuleMark(x: .value("Time", cursor)).foregroundStyle(Color.primary)
@@ -262,7 +267,7 @@ private struct StagePlot: View {
             .chartYScale(domain: 0.0...4.0)
             .chartYAxis {
                 AxisMarks(position: .leading, values: [0.5, 1.5, 2.5, 3.5]) { tick in
-                    AxisGridLine()
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
                     AxisValueLabel {
                         if let stage = SleepTimeline.Stage.allCases.first(where: { $0.lane == tick.as(Double.self) }) {
                             Text(stage.rawValue).font(.caption2).foregroundStyle(Palette.secondaryText)
@@ -273,10 +278,10 @@ private struct StagePlot: View {
             }
             .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 2)) { AxisValueLabel(format: .dateTime.hour()) } }
             .inspectTime($cursor)
-            .frame(height: 132)
+            .frame(height: 168)
             .accessibilityIdentifier("sleep.timeline")
             Group {
-                if let cursor, let span = night.span(at: cursor) {
+                if let span = selected {
                     Text("\(span.stage.rawValue) · \(window.clockTime(span.interval.start)) – \(window.clockTime(span.interval.end)) · \(NightWindow.displayTime(span.interval.duration))")
                         .foregroundStyle(span.stage.color)
                 } else if let cursor {
@@ -286,6 +291,8 @@ private struct StagePlot: View {
                 }
             }
             .font(.footnote.weight(.medium).monospacedDigit()).foregroundStyle(Palette.secondaryText)
+            .contentTransition(.opacity)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected?.id)
             if night.missing > 0 {
                 Text("\(NightWindow.displayTime(night.missing)) unclassified. Gaps are excluded from each stage.")
                     .font(.footnote).foregroundStyle(Palette.stress)

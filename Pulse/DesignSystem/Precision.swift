@@ -18,7 +18,7 @@ enum Palette {
 enum PrecisionLayout {
     static let margin: CGFloat = 20
     static let panelInset: CGFloat = 16
-    static let panelRadius: CGFloat = 16
+    static let panelRadius: CGFloat = 20
     static let sectionGap: CGFloat = 14
     static let dockClearance: CGFloat = 78
 }
@@ -53,9 +53,37 @@ struct PrecisionValue: View {
 }
 
 extension View {
-    func precisionPanel() -> some View {
+    func precisionPanel(tint: Color = .clear) -> some View {
         padding(PrecisionLayout.panelInset)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.forest, in: RoundedRectangle(cornerRadius: PrecisionLayout.panelRadius))
+            .precisionSurface(tint: tint)
+    }
+
+    func precisionSurface(tint: Color = .clear, radius: CGFloat = PrecisionLayout.panelRadius) -> some View {
+        background { PanelSurface(tint: tint, radius: radius) }
+    }
+}
+
+private struct PanelSurface: View {
+    let tint: Color
+    let radius: CGFloat
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var solid
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(Palette.forest)
+            .overlay {
+                if !solid && contrast == .standard {
+                    shape.fill(LinearGradient(colors: [tint.opacity(0.105), .clear, .black.opacity(0.035)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            }
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [.primary.opacity(contrast == .increased ? 0.5 : 0.13),
+                                                          .primary.opacity(contrast == .increased ? 0.32 : 0.035)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
+            }
+            .allowsHitTesting(false)
     }
 }

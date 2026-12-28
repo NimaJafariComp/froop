@@ -64,7 +64,7 @@ struct HealthOverview: View {
                         }
                     }
                     .padding(.horizontal, PrecisionLayout.panelInset)
-                    .background(Palette.forest, in: RoundedRectangle(cornerRadius: PrecisionLayout.panelRadius))
+                    .precisionSurface()
                     TimelineView(.periodic(from: .now, by: 60)) { clock in
                         StressCard(receiver: receiver, date: clock.date, active: active && path.isEmpty) { path.append(.stress(0)) }
                             .id(receiver.archiveRevision)
@@ -81,7 +81,7 @@ struct HealthOverview: View {
                             }
                         }
                         .padding(15)
-                        .background(Palette.forest, in: RoundedRectangle(cornerRadius: PrecisionLayout.panelRadius))
+                        .precisionSurface()
                         .pulseSource(Page.healthspan, in: cards)
                     }
                     .accessibilityIdentifier("Healthspan")
@@ -109,11 +109,11 @@ struct HealthOverview: View {
                             .accessibilityIdentifier("health.group.\(group.rawValue)")
                         }
                     }
-                    .padding(.horizontal, 16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 16).precisionSurface()
                     Button { learn = .vo2 } label: { heading("VO₂ Max").padding(17) }
-                        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 14))
+                        .precisionSurface()
                     Button { tab = .band } label: { heading("Band data").padding(17) }
-                        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 14))
+                        .precisionSurface()
                 }
                 .buttonStyle(.plain).multilineTextAlignment(.leading).lineLimit(nil).padding(16)
             }
@@ -403,6 +403,7 @@ private struct RecordedWeek: View {
     let visible: Bool
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phone: RateTrend?
     @State private var band: RateTrend?
     @State private var conflicts = 0
@@ -443,19 +444,10 @@ private struct RecordedWeek: View {
                                 Text("\(trend.days.count) of 7 days")
                                     .font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondaryText)
                             }
-                            HStack(spacing: 6) {
-                                ForEach(bins) { bin in
-                                    VStack(spacing: 6) {
-                                        Capsule().fill(bin.value == nil ? Color.primary.opacity(0.13) : Palette.heart)
-                                            .frame(height: 6)
-                                        Text(bin.start, format: .dateTime.weekday(.narrow))
-                                            .font(.caption).foregroundStyle(Palette.secondaryText)
-                                    }
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel(bin.start.formatted(.dateTime.weekday(.wide)))
-                                    .accessibilityValue(bin.value == nil ? "No readings" : "Heart rate recorded")
-                                }
-                            }
+                            WeeklyPulseRange(bins: bins, low: low, high: high)
+                                .id(usesBand)
+                                .transition(.opacity)
+                                .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: usesBand)
                             let source = usesBand ? "Band history" : "iPhone recording"
                             Text("\(source) · Through \(through.formatted(date: .omitted, time: .shortened))")
                                 .font(.footnote).foregroundStyle(Palette.secondaryText)
@@ -471,7 +463,7 @@ private struct RecordedWeek: View {
                             Text("One source was unavailable. Open Trends to retry.").font(.footnote)
                         }
                     }
-                    .precisionPanel()
+                    .precisionPanel(tint: Palette.heart)
                 } else if failed {
                     Text("Can’t read this week. Open trends to retry.").foregroundStyle(.secondary).padding(.vertical)
                 } else {
@@ -498,6 +490,46 @@ private struct RecordedWeek: View {
                 if week?.days.isEmpty != false || band?.days.isEmpty != false {
                     selectedBand = week == nil ? true : nil
                 }
+            }
+        }
+    }
+}
+
+private struct WeeklyPulseRange: View {
+    let bins: [RateBins.Bin]
+    let low, high: Int
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(bins) { bin in
+                VStack(spacing: 7) {
+                    GeometryReader { proxy in
+                        let height = proxy.size.height
+                        let scale = (height - 8) / CGFloat(max(high - low, 1))
+                        ZStack {
+                            Capsule().fill(Color.primary.opacity(0.06)).frame(width: 8)
+                            if let value = bin.value {
+                                let length = CGFloat(value.high - value.low) * scale
+                                let top = low == high ? (height - 8) / 2 : CGFloat(high - value.high) * scale
+                                Capsule()
+                                    .fill(LinearGradient(colors: [Palette.heart, Palette.heart.opacity(0.54)],
+                                                         startPoint: .top, endPoint: .bottom))
+                                    .frame(width: 8, height: length + 8)
+                                    .overlay(alignment: .top) {
+                                        Circle().fill(Palette.heart).frame(width: 8, height: 8)
+                                    }
+                                    .frame(height: height, alignment: .top)
+                                    .offset(y: top)
+                            }
+                        }.frame(maxWidth: .infinity)
+                    }
+                    .frame(height: 70)
+                    Text(bin.start, format: .dateTime.weekday(.narrow))
+                        .font(.caption.weight(.medium)).foregroundStyle(Palette.secondaryText)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(bin.start.formatted(.dateTime.weekday(.wide)))
+                .accessibilityValue(bin.value.map { "\($0.low) to \($0.high) beats per minute" } ?? "No readings")
             }
         }
     }

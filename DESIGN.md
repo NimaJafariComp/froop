@@ -74,3 +74,15 @@ Use 20 pt outer margins on custom pages, 16 pt panel padding and continuous 16 p
 Pulse uses a 0.28 s snappy selection highlight, 0.22 s pinned metric strip and 0.24 s live numeric change. Use native push and sheet transitions. Use matched zoom only where there is a visible source. Reduce Motion removes custom travel, zoom and digit animation. Reserve regular Liquid Glass for interactive navigation and controls. Reduce Transparency and pre-glass systems use opaque surfaces. Use no custom blur or shadows on measurement panels.
 
 Review graphics first on normal and small iPhone text at 390 × 844 and 440 × 956 pt. Retain responsive text and native accessibility support. Check light and dark, Increase Contrast, Reduce Motion and Reduce Transparency when the affected component depends on them. Include representative populated, empty, insufficient, stale, disconnected, partial, error and recovery paths. Test taps, dismissal, chart selection, noncolor cues and VoiceOver. Compare against the selected layout with equivalent data and note intentional differences. Treat a build, a still image, a navigation test and a physical measurement as separate evidence.
+
+## Motion and review
+
+The score backdrop uses curves projected with Three.js at build time. SwiftUI renders the bundled geometry locally. The checked-in asset is ready for Xcode. To reproduce it from the repository root, run
+
+```sh
+npm install --prefix .build/scene --ignore-scripts --no-audit --no-fund three@0.188.0
+cp scripts/atmosphere.mjs .build/scene/
+node .build/scene/atmosphere.mjs
+```
+
+Project review guidance includes [Paul Hudson’s SwiftUI Pro](https://github.com/twostraws/swiftui-agent-skill/tree/f2920b63995263f57b3e198674e89a602efba6d2) and [Antoine van der Lee’s SwiftUI Expert](https://github.com/avdlee/swiftui-agent-skill/tree/5d05fea14f6a570b347ff20326a874ed8e4e5c0b). Each skill retains its MIT license under `.agents/skills`.

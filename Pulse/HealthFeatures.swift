@@ -1004,6 +1004,7 @@ extension StressTimeline {
 
 struct StressReview: View {
     typealias Interval = StressTimeline.Span
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(Receiver.self) private var receiver: Receiver?
     @Environment(\.scenePhase) private var phase
     private struct Request: Equatable {
@@ -1145,7 +1146,11 @@ struct StressReview: View {
     }
 
     private func trace(_ records: [Interval], _ timeline: StressTimeline) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // Fit the trace to the recorded portion of the day. Keep internal gaps and
+        // the same domain when workout intervals are hidden.
+        let start = timeline.spans.first?.time.start ?? timeline.elapsed.start
+        let end = timeline.spans.last?.time.end ?? timeline.elapsed.end
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 mark(cursor == nil ? "Last measured" : "Selected time")
                 Spacer()
@@ -1158,6 +1163,8 @@ struct StressReview: View {
             if let record = cursor == nil ? records.last : selected, includeTraining || !record.workout {
                 PrecisionValue(value: record.value.formatted(.number.precision(.fractionLength(1))),
                                unit: "of 3 · \(record.level.rawValue)", size: 46).foregroundStyle(tint(record.level))
+                    .contentTransition(.numericText(value: record.value))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: record.value)
                 Text("\(record.time.start.formatted(date: .omitted, time: .shortened)) – \(record.time.end.formatted(date: .omitted, time: .shortened))\(record.workout ? " · Workout" : "")")
                     .font(.subheadline.monospacedDigit())
             } else if let cursor {
@@ -1166,29 +1173,45 @@ struct StressReview: View {
                     .font(.subheadline.monospacedDigit())
             }
             Chart {
-                ForEach(records, id: \.time.start) { item in
+                ForEach(records.indices, id: \.self) { index in
+                    let item = records[index]
                     if item.workout {
                         RectangleMark(xStart: .value("Start", item.time.start), xEnd: .value("End", item.time.end))
                             .foregroundStyle(Palette.activity.opacity(0.18))
                     }
                     RectangleMark(xStart: .value("From", item.time.start), xEnd: .value("Until", item.time.end),
                                   yStart: .value("Base", 0.0), yEnd: .value("Level", item.value))
-                        .foregroundStyle(tint(item.level).opacity(0.16))
+                        .foregroundStyle(LinearGradient(colors: [tint(item.level).opacity(0.33), tint(item.level).opacity(0.035)],
+                                                        startPoint: .top, endPoint: .bottom))
+                    if index > 0, records[index - 1].time.end == item.time.start {
+                        RuleMark(x: .value("Change", item.time.start),
+                                 yStart: .value("Previous level", records[index - 1].value),
+                                 yEnd: .value("Current level", item.value))
+                            .foregroundStyle(tint(item.level).opacity(0.8))
+                            .lineStyle(StrokeStyle(lineWidth: 1.5))
+                    }
                     RuleMark(xStart: .value("From", item.time.start), xEnd: .value("Until", item.time.end), y: .value("Level", item.value))
-                        .foregroundStyle(tint(item.level)).lineStyle(StrokeStyle(lineWidth: 3))
+                        .foregroundStyle(tint(item.level)).lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
                 if let cursor {
                     RuleMark(x: .value("Selected", cursor)).lineStyle(StrokeStyle(dash: [3, 3])).foregroundStyle(Color.primary)
                 }
             }
-            .chartXScale(domain: timeline.elapsed.start...timeline.elapsed.end)
+            .chartXScale(domain: start...end)
             .chartYScale(domain: -0.05...3.05)
-            .chartYAxis { AxisMarks(position: .leading, values: [0.0, 1.0, 2.0, 3.0]) }
-            .inspectTime($cursor).frame(height: 154)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: [0.0, 1.0, 2.0, 3.0]) {
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                    AxisValueLabel()
+                }
+            }
+            .inspectTime($cursor).frame(height: 176)
             .accessibilityIdentifier("stress.trace")
+            Text("Recorded span · \(start, format: .dateTime.hour().minute()) – \(end, format: .dateTime.hour().minute())")
+                .font(.footnote.weight(.medium).monospacedDigit())
             Text(includeTraining && timeline.workoutTime > 0 ? "Blue shading marks workouts. Gaps have no reading." : "Tap a time to inspect it. Gaps have no reading.")
                 .font(.footnote).foregroundStyle(Palette.secondaryText)
-        }.precisionPanel()
+        }.precisionPanel(tint: Palette.stress)
     }
 }
 
