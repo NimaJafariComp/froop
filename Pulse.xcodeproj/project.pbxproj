@@ -1,0 +1,540 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin Pulse simulator tests */
+		B30000000000000000000001 = {isa = PBXBuildFile; fileRef = F30000000000000000000001; };
+		F30000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = tests/PulseUITests.swift; sourceTree = "<group>"; };
+		F30000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = PulseUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000002 /* PulseUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000000000000000000003;
+			buildPhases = (B20000000000000000000002,);
+			buildRules = ();
+			dependencies = (D10000000000000000000001,);
+			name = PulseUITests;
+			productName = PulseUITests;
+			productReference = F30000000000000000000002;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		D10000000000000000000001 = {isa = PBXTargetDependency; target = A20000000000000000000001; targetProxy = D10000000000000000000002; };
+		D10000000000000000000002 = {isa = PBXContainerItemProxy; containerPortal = A30000000000000000000001; proxyType = 1; remoteGlobalIDString = A20000000000000000000001; remoteInfo = Pulse; };
+		B20000000000000000000002 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B30000000000000000000001,); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000003 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C20000000000000000000005, C20000000000000000000006,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End Pulse simulator tests */
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* HeartRate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* HeartRate.swift */; };
+		B10000000000000000000002 /* PulseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* PulseApp.swift */; };
+		B50000000000000000000001 /* Precision.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50000000000000000000001 /* Precision.swift */; };
+		B10000000000000000000003 /* Receiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* Receiver.swift */; };
+		B10000000000000000000004 /* LiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* LiveSession.swift */; };
+		B10000000000000000000010 /* RunLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* RunLog.swift */; };
+		B10000000000000000000032 /* RestWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* RestWindow.swift */; };
+		B10000000000000000000033 /* RestReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000033 /* RestReview.swift */; };
+		B10000000000000000000034 /* RestJournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000034 /* RestJournalView.swift */; };
+		B10000000000000000000035 /* RestEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000035 /* RestEditor.swift */; };
+		B10000000000000000000036 /* FITWorkout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000036 /* FITWorkout.swift */; };
+		B10000000000000000000037 /* FITReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000037 /* FITReview.swift */; };
+		B10000000000000000000038 /* HomeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000038 /* HomeLayout.swift */; };
+		B10000000000000000000040 /* WorkoutRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000040 /* WorkoutRoute.swift */; };
+		B10000000000000000000041 /* RouteTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000041 /* RouteTracker.swift */; };
+		B10000000000000000000042 /* RouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000042 /* RouteView.swift */; };
+		B10000000000000000000043 /* BehaviorJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000043 /* BehaviorJournal.swift */; };
+		B10000000000000000000044 /* BehaviorJournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000044 /* BehaviorJournalView.swift */; };
+		B10000000000000000000045 /* LifeNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000045 /* LifeNavigation.swift */; };
+		B10000000000000000000046 /* LifeCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000046 /* LifeCharts.swift */; };
+		B10000000000000000000047 /* MetricView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000047 /* MetricView.swift */; };
+		B10000000000000000000048 /* CalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000048 /* CalibrationView.swift */; };
+		B10000000000000000000093 /* CalibrationDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000093 /* CalibrationDetail.swift */; };
+		B10000000000000000000092 /* CalibrationSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000092 /* CalibrationSnapshot.swift */; };
+		B10000000000000000000100 /* MeasurementGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000100 /* MeasurementGuide.swift */; };
+		B10000000000000000000101 /* SensorTrial.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000101 /* SensorTrial.swift */; };
+		B10000000000000000000102 /* SensorReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000102 /* SensorReview.swift */; };
+		B10000000000000000000103 /* SensorLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000103 /* SensorLink.swift */; };
+		B10000000000000000000104 /* SensorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000104 /* SensorView.swift */; };
+		B10000000000000000000099 /* FeatureMeaning.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000099 /* FeatureMeaning.swift */; };
+		B10000000000000000000098 /* BandSetupGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000098 /* BandSetupGuide.swift */; };
+		B10000000000000000000097 /* DetectionReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000097 /* DetectionReplay.swift */; };
+		B10000000000000000000091 /* CalibrationLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000091 /* CalibrationLabels.swift */; };
+		B10000000000000000000090 /* CalibrationTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000090 /* CalibrationTimeline.swift */; };
+		B10000000000000000000105 /* Streams.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000105 /* Streams.swift */; };
+		B10000000000000000000106 /* SensorStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000106 /* SensorStudy.swift */; };
+		B10000000000000000000123 /* ElectricalStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000123 /* ElectricalStatus.swift */; };
+		B10000000000000000000122 /* ResearchRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000122 /* ResearchRecord.swift */; };
+		B10000000000000000000121 /* StoredSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000121 /* StoredSummary.swift */; };
+		B10000000000000000000107 /* WearEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000107 /* WearEvents.swift */; };
+		B10000000000000000000096 /* SleepDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000096 /* SleepDetection.swift */; };
+		B10000000000000000000095 /* WorkoutDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000095 /* WorkoutDetection.swift */; };
+		B10000000000000000000094 /* DetectionEpoch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000094 /* DetectionEpoch.swift */; };
+		B10000000000000000000049 /* HealthOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000049 /* HealthOverview.swift */; };
+		B10000000000000000000056 /* MoreFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000056 /* MoreFeatures.swift */; };
+		B10000000000000000000055 /* HealthFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000055 /* HealthFeatures.swift */; };
+		B10000000000000000000054 /* ActivityFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000054 /* ActivityFeatures.swift */; };
+		B10000000000000000000053 /* TodayFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000053 /* TodayFeatures.swift */; };
+		B10000000000000000000057 /* WorkoutDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000057 /* WorkoutDetail.swift */; };
+		B10000000000000000000052 /* SleepFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000052 /* SleepFeatures.swift */; };
+		B10000000000000000000051 /* SleepTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000051 /* SleepTimeline.swift */; };
+		B10000000000000000000058 /* StressTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000058 /* StressTimeline.swift */; };
+		B10000000000000000000059 /* NightSeries.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000059 /* NightSeries.swift */; };
+		B10000000000000000000060 /* HealthReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000060 /* HealthReport.swift */; };
+		B10000000000000000000050 /* FeatureNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000050 /* FeatureNavigation.swift */; };
+		B10000000000000000000039 /* HomeCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000039 /* HomeCards.swift */; };
+		B10000000000000000000011 /* RunsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* RunsView.swift */; };
+		B10000000000000000000013 /* HealthWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* HealthWriter.swift */; };
+		B10000000000000000000014 /* StravaAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* StravaAPI.swift */; };
+		B10000000000000000000015 /* StravaConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* StravaConnection.swift */; };
+		B10000000000000000000016 /* IntegrationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* IntegrationsView.swift */; };
+		B10000000000000000000020 /* LiveDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000020 /* LiveDatabase.swift */; };
+		B10000000000000000000021 /* LiveRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000021 /* LiveRecorder.swift */; };
+		B10000000000000000000022 /* RecordingControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000022 /* RecordingControls.swift */; };
+		B10000000000000000000024 /* RunHeartRate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000024 /* RunHeartRate.swift */; };
+		B10000000000000000000025 /* RunHeartRateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000025 /* RunHeartRateView.swift */; };
+		B10000000000000000000028 /* RecordedRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000028 /* RecordedRunView.swift */; };
+		B10000000000000000000026 /* ActivityDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000026 /* ActivityDay.swift */; };
+		B10000000000000000000027 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000027 /* HomeView.swift */; };
+		B10000000000000000000031 /* StrengthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000031 /* StrengthView.swift */; };
+		B10000000000000000000030 /* StrengthSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000030 /* StrengthSet.swift */; };
+		B10000000000000000000029 /* OvernightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000029 /* OvernightView.swift */; };
+		B10000000000000000000006 /* BandDataView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* BandDataView.swift */; };
+		B10000000000000000000007 /* HeartExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* HeartExport.swift */; };
+		B40000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002; };
+		B10000000000000000000008 /* IntervalQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* IntervalQuality.swift */; };
+		B10000000000000000000009 /* WindowCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* WindowCoverage.swift */; };
+		B10000000000000000000012 /* NotificationAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* NotificationAudit.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F10000000000000000000001 /* HeartRate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeartRate.swift; path = scripts/HeartRate.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* PulseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseApp.swift; sourceTree = "<group>"; };
+		F50000000000000000000001 /* Precision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem/Precision.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* Receiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Receiver.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* LiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSession.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* RunLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLog.swift; sourceTree = "<group>"; };
+		F10000000000000000000032 /* RestWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestWindow.swift; sourceTree = "<group>"; };
+		F10000000000000000000033 /* RestReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestReview.swift; sourceTree = "<group>"; };
+		F10000000000000000000034 /* RestJournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestJournalView.swift; sourceTree = "<group>"; };
+		F10000000000000000000035 /* RestEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestEditor.swift; sourceTree = "<group>"; };
+		F10000000000000000000036 /* FITWorkout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FITWorkout.swift; sourceTree = "<group>"; };
+		F10000000000000000000037 /* FITReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FITReview.swift; sourceTree = "<group>"; };
+		F10000000000000000000038 /* HomeLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLayout.swift; sourceTree = "<group>"; };
+		F10000000000000000000040 /* WorkoutRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutRoute.swift; sourceTree = "<group>"; };
+		F10000000000000000000041 /* RouteTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTracker.swift; sourceTree = "<group>"; };
+		F10000000000000000000042 /* RouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteView.swift; sourceTree = "<group>"; };
+		F10000000000000000000043 /* BehaviorJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BehaviorJournal.swift; sourceTree = "<group>"; };
+		F10000000000000000000044 /* BehaviorJournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BehaviorJournalView.swift; sourceTree = "<group>"; };
+		F10000000000000000000045 /* LifeNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeNavigation.swift; sourceTree = "<group>"; };
+		F10000000000000000000046 /* LifeCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCharts.swift; sourceTree = "<group>"; };
+		F10000000000000000000047 /* MetricView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricView.swift; sourceTree = "<group>"; };
+		F10000000000000000000048 /* CalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationView.swift; sourceTree = "<group>"; };
+		F10000000000000000000093 /* CalibrationDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationDetail.swift; sourceTree = "<group>"; };
+		F10000000000000000000092 /* CalibrationSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationSnapshot.swift; sourceTree = "<group>"; };
+		F10000000000000000000100 /* MeasurementGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementGuide.swift; sourceTree = "<group>"; };
+		F10000000000000000000101 /* SensorTrial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorTrial.swift; sourceTree = "<group>"; };
+		F10000000000000000000102 /* SensorReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorReview.swift; sourceTree = "<group>"; };
+		F10000000000000000000103 /* SensorLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorLink.swift; sourceTree = "<group>"; };
+		F10000000000000000000104 /* SensorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorView.swift; sourceTree = "<group>"; };
+		F10000000000000000000099 /* FeatureMeaning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureMeaning.swift; sourceTree = "<group>"; };
+		F10000000000000000000098 /* BandSetupGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandSetupGuide.swift; sourceTree = "<group>"; };
+		F10000000000000000000097 /* DetectionReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetectionReplay.swift; sourceTree = "<group>"; };
+		F10000000000000000000091 /* CalibrationLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationLabels.swift; sourceTree = "<group>"; };
+		F10000000000000000000090 /* CalibrationTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalibrationTimeline.swift; path = firmware/bench/CalibrationTimeline.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000105 /* Streams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Streams.swift; path = firmware/bench/Streams.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000106 /* SensorStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SensorStudy.swift; path = firmware/bench/SensorStudy.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000123 /* ElectricalStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ElectricalStatus.swift; path = firmware/bench/ElectricalStatus.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000122 /* ResearchRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ResearchRecord.swift; path = firmware/bench/ResearchRecord.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000121 /* StoredSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StoredSummary.swift; path = firmware/bench/StoredSummary.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000107 /* WearEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WearEvents.swift; path = firmware/bench/WearEvents.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000096 /* SleepDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SleepDetection.swift; path = firmware/bench/SleepDetection.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000095 /* WorkoutDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WorkoutDetection.swift; path = firmware/bench/WorkoutDetection.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000094 /* DetectionEpoch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DetectionEpoch.swift; path = firmware/bench/DetectionEpoch.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000049 /* HealthOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthOverview.swift; sourceTree = "<group>"; };
+		F10000000000000000000056 /* MoreFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreFeatures.swift; sourceTree = "<group>"; };
+		F10000000000000000000055 /* HealthFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthFeatures.swift; sourceTree = "<group>"; };
+		F10000000000000000000054 /* ActivityFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityFeatures.swift; sourceTree = "<group>"; };
+		F10000000000000000000053 /* TodayFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayFeatures.swift; sourceTree = "<group>"; };
+		F10000000000000000000057 /* WorkoutDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDetail.swift; sourceTree = "<group>"; };
+		F10000000000000000000052 /* SleepFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepFeatures.swift; sourceTree = "<group>"; };
+		F10000000000000000000051 /* SleepTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTimeline.swift; sourceTree = "<group>"; };
+		F10000000000000000000058 /* StressTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressTimeline.swift; sourceTree = "<group>"; };
+		F10000000000000000000059 /* NightSeries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightSeries.swift; sourceTree = "<group>"; };
+		F10000000000000000000060 /* HealthReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthReport.swift; sourceTree = "<group>"; };
+		F10000000000000000000050 /* FeatureNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureNavigation.swift; sourceTree = "<group>"; };
+		F10000000000000000000039 /* HomeCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCards.swift; sourceTree = "<group>"; };
+		F10000000000000000000011 /* RunsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunsView.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* Pulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000013 /* HealthWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthWriter.swift; sourceTree = "<group>"; };
+		F10000000000000000000014 /* StravaAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StravaAPI.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* StravaConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StravaConnection.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* IntegrationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationsView.swift; sourceTree = "<group>"; };
+		F10000000000000000000020 /* LiveDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDatabase.swift; sourceTree = "<group>"; };
+		F10000000000000000000021 /* LiveRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRecorder.swift; sourceTree = "<group>"; };
+		F10000000000000000000022 /* RecordingControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingControls.swift; sourceTree = "<group>"; };
+		F10000000000000000000024 /* RunHeartRate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunHeartRate.swift; sourceTree = "<group>"; };
+		F10000000000000000000025 /* RunHeartRateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunHeartRateView.swift; sourceTree = "<group>"; };
+		F10000000000000000000028 /* RecordedRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordedRunView.swift; sourceTree = "<group>"; };
+		F10000000000000000000026 /* ActivityDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityDay.swift; sourceTree = "<group>"; };
+		F10000000000000000000027 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		F10000000000000000000031 /* StrengthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrengthView.swift; sourceTree = "<group>"; };
+		F10000000000000000000030 /* StrengthSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrengthSet.swift; sourceTree = "<group>"; };
+		F10000000000000000000029 /* OvernightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvernightView.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* BandDataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandDataView.swift; sourceTree = "<group>"; };
+		F40000000000000000000001 /* Pulse.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Pulse.xcconfig; sourceTree = "<group>"; };
+		F10000000000000000000007 /* HeartExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartExport.swift; sourceTree = "<group>"; };
+		F40000000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F10000000000000000000008 /* IntervalQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalQuality.swift; sourceTree = "<group>"; };
+		F10000000000000000000009 /* WindowCoverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCoverage.swift; sourceTree = "<group>"; };
+		F10000000000000000000012 /* NotificationAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationAudit.swift; path = scripts/NotificationAudit.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B20000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B40000000000000000000002 /* Assets.xcassets in Resources */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				F40000000000000000000001 /* Pulse.xcconfig */,
+				A10000000000000000000002 /* Pulse */,
+				F10000000000000000000001 /* HeartRate.swift */,
+				F30000000000000000000001 /* PulseUITests.swift */,
+				A10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000002 /* Pulse */ = {
+			isa = PBXGroup;
+			children = (
+				F40000000000000000000002 /* Assets.xcassets */,
+				F10000000000000000000013 /* HealthWriter.swift */,
+				F10000000000000000000014 /* StravaAPI.swift */,
+				F10000000000000000000015 /* StravaConnection.swift */,
+				F10000000000000000000016 /* IntegrationsView.swift */,
+				F10000000000000000000020 /* LiveDatabase.swift */,
+				F10000000000000000000021 /* LiveRecorder.swift */,
+				F10000000000000000000022 /* RecordingControls.swift */,
+				F10000000000000000000024 /* RunHeartRate.swift */,
+				F10000000000000000000025 /* RunHeartRateView.swift */,
+				F10000000000000000000028 /* RecordedRunView.swift */,
+				F10000000000000000000026 /* ActivityDay.swift */,
+				F10000000000000000000027 /* HomeView.swift */,
+				F10000000000000000000031 /* StrengthView.swift */,
+				F10000000000000000000030 /* StrengthSet.swift */,
+				F10000000000000000000029 /* OvernightView.swift */,
+				F10000000000000000000006 /* BandDataView.swift */,
+				F10000000000000000000007 /* HeartExport.swift */,
+				F10000000000000000000008 /* IntervalQuality.swift */,
+				F10000000000000000000009 /* WindowCoverage.swift */,
+				F10000000000000000000012 /* NotificationAudit.swift */,
+				F10000000000000000000002 /* PulseApp.swift */,
+				F50000000000000000000001 /* Precision.swift */,
+				F10000000000000000000003 /* Receiver.swift */,
+				F10000000000000000000004 /* LiveSession.swift */,
+				F10000000000000000000010 /* RunLog.swift */,
+				F10000000000000000000032 /* RestWindow.swift */,
+				F10000000000000000000033 /* RestReview.swift */,
+				F10000000000000000000034 /* RestJournalView.swift */,
+				F10000000000000000000035 /* RestEditor.swift */,
+				F10000000000000000000036 /* FITWorkout.swift */,
+				F10000000000000000000037 /* FITReview.swift */,
+				F10000000000000000000038 /* HomeLayout.swift */,
+				F10000000000000000000040 /* WorkoutRoute.swift */,
+				F10000000000000000000041 /* RouteTracker.swift */,
+				F10000000000000000000042 /* RouteView.swift */,
+				F10000000000000000000043 /* BehaviorJournal.swift */,
+				F10000000000000000000044 /* BehaviorJournalView.swift */,
+				F10000000000000000000045 /* LifeNavigation.swift */,
+				F10000000000000000000046 /* LifeCharts.swift */,
+				F10000000000000000000047 /* MetricView.swift */,
+				F10000000000000000000048 /* CalibrationView.swift */,
+				F10000000000000000000093 /* CalibrationDetail.swift */,
+				F10000000000000000000092 /* CalibrationSnapshot.swift */,
+				F10000000000000000000100 /* MeasurementGuide.swift */,
+				F10000000000000000000101 /* SensorTrial.swift */,
+				F10000000000000000000102 /* SensorReview.swift */,
+				F10000000000000000000103 /* SensorLink.swift */,
+				F10000000000000000000104 /* SensorView.swift */,
+				F10000000000000000000099 /* FeatureMeaning.swift */,
+				F10000000000000000000098 /* BandSetupGuide.swift */,
+				F10000000000000000000097 /* DetectionReplay.swift */,
+				F10000000000000000000091 /* CalibrationLabels.swift */,
+				F10000000000000000000090 /* CalibrationTimeline.swift */,
+				F10000000000000000000105 /* Streams.swift */,
+				F10000000000000000000106 /* SensorStudy.swift */,
+				F10000000000000000000123 /* ElectricalStatus.swift */,
+				F10000000000000000000122 /* ResearchRecord.swift */,
+				F10000000000000000000121 /* StoredSummary.swift */,
+				F10000000000000000000107 /* WearEvents.swift */,
+				F10000000000000000000096 /* SleepDetection.swift */,
+				F10000000000000000000095 /* WorkoutDetection.swift */,
+				F10000000000000000000094 /* DetectionEpoch.swift */,
+				F10000000000000000000049 /* HealthOverview.swift */,
+				F10000000000000000000056 /* MoreFeatures.swift */,
+				F10000000000000000000055 /* HealthFeatures.swift */,
+				F10000000000000000000054 /* ActivityFeatures.swift */,
+				F10000000000000000000053 /* TodayFeatures.swift */,
+				F10000000000000000000057 /* WorkoutDetail.swift */,
+				F10000000000000000000052 /* SleepFeatures.swift */,
+				F10000000000000000000051 /* SleepTimeline.swift */,
+				F10000000000000000000058 /* StressTimeline.swift */,
+				F10000000000000000000059 /* NightSeries.swift */,
+				F10000000000000000000060 /* HealthReport.swift */,
+				F10000000000000000000050 /* FeatureNavigation.swift */,
+				F10000000000000000000039 /* HomeCards.swift */,
+				F10000000000000000000011 /* RunsView.swift */,
+			);
+			path = Pulse;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (F10000000000000000000005 /* Pulse.app */, F30000000000000000000002);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A20000000000000000000001 /* Pulse */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000000000000000000002;
+			buildPhases = (B20000000000000000000001 /* Sources */, B20000000000000000000003 /* Resources */);
+			buildRules = ();
+			dependencies = ();
+			name = Pulse;
+			productName = Pulse;
+			productReference = F10000000000000000000005 /* Pulse.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A30000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = C10000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = A10000000000000000000001;
+			productRefGroup = A10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A20000000000000000000001 /* Pulse */, A20000000000000000000002);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B20000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* HeartRate.swift in Sources */,
+				B10000000000000000000013 /* HealthWriter.swift in Sources */,
+				B10000000000000000000014 /* StravaAPI.swift in Sources */,
+				B10000000000000000000015 /* StravaConnection.swift in Sources */,
+				B10000000000000000000016 /* IntegrationsView.swift in Sources */,
+				B10000000000000000000020 /* LiveDatabase.swift in Sources */,
+				B10000000000000000000021 /* LiveRecorder.swift in Sources */,
+				B10000000000000000000022 /* RecordingControls.swift in Sources */,
+				B10000000000000000000024 /* RunHeartRate.swift in Sources */,
+				B10000000000000000000025 /* RunHeartRateView.swift in Sources */,
+				B10000000000000000000028 /* RecordedRunView.swift in Sources */,
+				B10000000000000000000026 /* ActivityDay.swift in Sources */,
+				B10000000000000000000027 /* HomeView.swift in Sources */,
+				B10000000000000000000031 /* StrengthView.swift in Sources */,
+				B10000000000000000000030 /* StrengthSet.swift in Sources */,
+				B10000000000000000000029 /* OvernightView.swift in Sources */,
+				B10000000000000000000006 /* BandDataView.swift in Sources */,
+				B10000000000000000000007 /* HeartExport.swift in Sources */,
+				B10000000000000000000008 /* IntervalQuality.swift in Sources */,
+				B10000000000000000000009 /* WindowCoverage.swift in Sources */,
+				B10000000000000000000012 /* NotificationAudit.swift in Sources */,
+				B10000000000000000000002 /* PulseApp.swift in Sources */,
+				B50000000000000000000001 /* Precision.swift in Sources */,
+				B10000000000000000000003 /* Receiver.swift in Sources */,
+				B10000000000000000000004 /* LiveSession.swift in Sources */,
+				B10000000000000000000010 /* RunLog.swift in Sources */,
+				B10000000000000000000032 /* RestWindow.swift in Sources */,
+				B10000000000000000000033 /* RestReview.swift in Sources */,
+				B10000000000000000000034 /* RestJournalView.swift in Sources */,
+				B10000000000000000000035 /* RestEditor.swift in Sources */,
+				B10000000000000000000036 /* FITWorkout.swift in Sources */,
+				B10000000000000000000037 /* FITReview.swift in Sources */,
+				B10000000000000000000038 /* HomeLayout.swift in Sources */,
+				B10000000000000000000040 /* WorkoutRoute.swift in Sources */,
+				B10000000000000000000041 /* RouteTracker.swift in Sources */,
+				B10000000000000000000042 /* RouteView.swift in Sources */,
+				B10000000000000000000043 /* BehaviorJournal.swift in Sources */,
+				B10000000000000000000044 /* BehaviorJournalView.swift in Sources */,
+				B10000000000000000000045 /* LifeNavigation.swift in Sources */,
+				B10000000000000000000046 /* LifeCharts.swift in Sources */,
+				B10000000000000000000047 /* MetricView.swift in Sources */,
+				B10000000000000000000048 /* CalibrationView.swift in Sources */,
+				B10000000000000000000093 /* CalibrationDetail.swift in Sources */,
+				B10000000000000000000092 /* CalibrationSnapshot.swift in Sources */,
+				B10000000000000000000100 /* MeasurementGuide.swift in Sources */,
+				B10000000000000000000101 /* SensorTrial.swift in Sources */,
+				B10000000000000000000102 /* SensorReview.swift in Sources */,
+				B10000000000000000000103 /* SensorLink.swift in Sources */,
+				B10000000000000000000104 /* SensorView.swift in Sources */,
+				B10000000000000000000099 /* FeatureMeaning.swift in Sources */,
+				B10000000000000000000098 /* BandSetupGuide.swift in Sources */,
+				B10000000000000000000097 /* DetectionReplay.swift in Sources */,
+				B10000000000000000000091 /* CalibrationLabels.swift in Sources */,
+				B10000000000000000000090 /* CalibrationTimeline.swift in Sources */,
+				B10000000000000000000105 /* Streams.swift in Sources */,
+				B10000000000000000000106 /* SensorStudy.swift in Sources */,
+				B10000000000000000000123 /* ElectricalStatus.swift in Sources */,
+				B10000000000000000000122 /* ResearchRecord.swift in Sources */,
+				B10000000000000000000121 /* StoredSummary.swift in Sources */,
+				B10000000000000000000107 /* WearEvents.swift in Sources */,
+				B10000000000000000000096 /* SleepDetection.swift in Sources */,
+				B10000000000000000000095 /* WorkoutDetection.swift in Sources */,
+				B10000000000000000000094 /* DetectionEpoch.swift in Sources */,
+				B10000000000000000000049 /* HealthOverview.swift in Sources */,
+				B10000000000000000000056 /* MoreFeatures.swift in Sources */,
+				B10000000000000000000055 /* HealthFeatures.swift in Sources */,
+				B10000000000000000000054 /* ActivityFeatures.swift in Sources */,
+				B10000000000000000000053 /* TodayFeatures.swift in Sources */,
+				B10000000000000000000057 /* WorkoutDetail.swift in Sources */,
+				B10000000000000000000052 /* SleepFeatures.swift in Sources */,
+				B10000000000000000000051 /* SleepTimeline.swift in Sources */,
+				B10000000000000000000058 /* StressTimeline.swift in Sources */,
+				B10000000000000000000059 /* NightSeries.swift in Sources */,
+				B10000000000000000000060 /* HealthReport.swift in Sources */,
+				B10000000000000000000050 /* FeatureNavigation.swift in Sources */,
+				B10000000000000000000039 /* HomeCards.swift in Sources */,
+				B10000000000000000000011 /* RunsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		C20000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C20000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C20000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F40000000000000000000001 /* Pulse.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = "WorkoutDetection.swift SleepDetection.swift DetectionReplay.swift";
+				CODE_SIGN_ENTITLEMENTS = Pulse/Pulse.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = Pulse/Info.plist;
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Froop writes only a workout or a recorded MG heart rate session you choose, including timestamps.";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Froop reads heart rate, battery and firmware from your selected MG. During a signal check you choose, it can also save raw motion, optical, step, wear and beat data on this iPhone.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.research.Pulse;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C20000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F40000000000000000000001 /* Pulse.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				EXCLUDED_SOURCE_FILE_NAMES = "WorkoutDetection.swift SleepDetection.swift DetectionReplay.swift";
+				CODE_SIGN_ENTITLEMENTS = Pulse/Pulse.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = Pulse/Info.plist;
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Froop writes only a workout or a recorded MG heart rate session you choose, including timestamps.";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Froop reads heart rate, battery and firmware from your selected MG. During a signal check you choose, it can also save raw motion, optical, step, wear and beat data on this iPhone.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.research.Pulse;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C20000000000000000000005 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = local.research.PulseUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Pulse;
+			};
+			name = Debug;
+		};
+		C20000000000000000000006 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = local.research.PulseUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Pulse;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C10000000000000000000001 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C20000000000000000000001 /* Debug */, C20000000000000000000002 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000000000000000000002 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C20000000000000000000003 /* Debug */, C20000000000000000000004 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A30000000000000000000001 /* Project object */;
+}

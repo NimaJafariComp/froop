@@ -1,0 +1,25 @@
+id,domain,evidence_level,finding,remaining_work
+HR,Heart rate,Observed,Standard heart-rate notifications and saved report candidates can supply rate.,"Compare clock, gaps and rate against a reference."
+IBI,Beat intervals,Conditional,Optional interval fields are distinct from rate. Packet cadence does not establish beat cadence.,"Resolve scale, timing, missing intervals and contact."
+CONTACT,Wear and contact,Candidate,Contact flags and wear events provide partial evidence.,Validate on and off skin transitions and false positives.
+ENERGY,Energy expenditure,Conditional,An energy field may be available in a heart rate service.,"Check units, accumulation and reset behavior."
+BAT,Battery,Observed,Standard battery status may be exposed by a compatible device.,"Verify presence, units, refresh and charging states."
+CLOCK,Clock and offset,Observed,Source time and receipt time are distinct.,"Check drift, fractional ticks, resets and local date boundaries."
+HISTORY,Buffered samples,Partial,Saved transfers can be analyzed separately from live packets.,Prove safe retrieval after a disconnected interval and detect gaps.
+PPG,Optical waveform,Experimental,Multiple signed optical columns have been observed in short research windows.,"Establish wavelength, time alignment, scale and long term continuity."
+MOTION,Acceleration,Experimental,Candidate signed three axis data has been observed at about 100 samples per second in short windows.,"Calibrate axes, scale, bias and clock against an independent reference."
+GYRO,Angular velocity,Experimental,A second candidate three axis group has been observed alongside motion.,"Confirm axis mapping, units, rate and drift independently."
+TEMP,Skin temperature,Candidate,Saved temperature fields can be screened and converted for display.,"Verify sensor placement, units, thermal lag and accuracy."
+SPO2,Oxygen saturation,Unverified,A recurring code in saved records is not a validated oxygen percentage.,Establish calibration and compare against a reference oximeter.
+REDIR,Red and infrared optics,Unverified,Optical slot identity does not establish wavelength.,Identify spectral channels and timing before calculating saturation.
+ECG,Electrical waveform,Unverified,A spot ECG workflow does not establish access to a raw waveform.,Verify authorized acquisition and clinical performance separately.
+RESP,Respiration,Experimental,Beat timing can support an experimental breathing estimate under quality gates.,Check against a respiratory reference and report coverage.
+STEPS,Steps,Experimental,Counter changes and motion are not yet qualified as individual footfalls.,Compare counted walks and seated controls; check resets.
+HRV,Heart rate variability,Experimental,Screened beat intervals support an experimental variability calculation.,"Verify units, time alignment, artifacts and agreement with ECG."
+GPS,Phone location,Conditional,Location comes from an opted in phone session.,"Check permissions, accuracy and route gaps."
+ENTRY,Manual entries,Supported,Explicit user entries can supply contextual events.,"Validate time, units, edits and provenance."
+IMPORT,Authorized imports,Conditional,Imported summaries carry their own source and units.,"Verify user permission, schema and provenance."
+CLOUD,Service summaries,Conditional,Remote summaries require an authorized service connection.,"Check access, freshness and data ownership."
+HAPTIC,Haptic output,Unverified,A haptic feature needs an authorized device interface.,Establish scheduling and reliable delivery.
+FW,Firmware revision,Observed,Device information can expose a revision string.,Track version changes without assuming identical behavior.
+PHONE_ACTIVITY,Phone activity context,Conditional,Phone motion can provide labeled context with permission.,"Check confidence, timing and phone carriage."

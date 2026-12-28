@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="title desc">
+<title id="title">Froop</title><desc id="desc">Open-source wearable analytics for iPhone. Three segmented arcs in lavender, lime and sky blue surround an illustrative pulse trace.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2=".2"><stop stop-color="#101116"/><stop offset="1" stop-color="#1c2129"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#8995ae" opacity=".23"/></pattern>
+</defs>
+<rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+<rect x="575" width="620" height="300" rx="24" fill="url(#grid)"/>
+<g font-family="Helvetica Neue,Arial,sans-serif">
+<text x="64" y="67" font-size="16" letter-spacing="4" font-weight="bold" fill="#b1f006">WEARABLE RESEARCH</text>
+<text x="58" y="182" font-size="117" font-weight="bold" letter-spacing="-6" fill="#f8f9fa">Froop</text>
+<text x="64" y="247" font-size="27" fill="#c4cad3">Open-source wearable analytics for iPhone</text>
+</g>
+<g fill="none" stroke-linecap="round">
+<g stroke-width="12" stroke="#303742"><circle cx="922" cy="150" r="118"/><circle cx="922" cy="150" r="92"/><circle cx="922" cy="150" r="66"/></g>
+<g transform="rotate(-68 922 150)" stroke-width="12"><circle cx="922" cy="150" r="118" stroke="#bba2ff" stroke-dasharray="585 750"/><circle cx="922" cy="150" r="92" stroke="#b1f006" stroke-dasharray="383 580"/><circle cx="922" cy="150" r="66" stroke="#41c6ff" stroke-dasharray="234 420"/></g>
+<path d="M660 152h55q10 0 16-12t13 0 13 12h115l14-13 13 19 17-49 13 84 17-53 11 12h111q8 0 13-11t13 0 12 11h43" stroke="#14181f" stroke-width="15" stroke-linejoin="round"/>
+<path d="M660 152h55q10 0 16-12t13 0 13 12h115l14-13 13 19 17-49 13 84 17-53 11 12h111q8 0 13-11t13 0 12 11h43" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+</g></svg>

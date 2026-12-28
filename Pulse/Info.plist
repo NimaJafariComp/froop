@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Froop</string>
+    <key>MGNameDigest</key>
+    <string>$(MG_NAME_DIGEST)</string>
+    <key>StravaClientID</key>
+    <string>$(STRAVA_CLIENT_ID)</string>
+    <key>StravaHost</key>
+    <string>$(STRAVA_HOST)</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>local.research.Pulse.strava</string>
+            <key>CFBundleURLSchemes</key>
+            <array><string>local.research.pulse</string></array>
+        </dict>
+    </array>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Record your route, distance and pace on this iPhone during outdoor workouts you choose, including when the screen locks.</string>
+    <key>UIBackgroundModes</key>
+    <array><string>bluetooth-central</string><string>location</string></array>
+</dict>
+</plist>

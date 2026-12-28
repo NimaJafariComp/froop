@@ -1,0 +1,141 @@
+<p align="center"><img src="docs/images/froop.svg" width="100%" alt="Froop · Open-source wearable analytics for iPhone"></p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b1f006?style=flat-square&labelColor=202329"></a>
+  <img alt="iOS 17 or newer" src="https://img.shields.io/badge/iOS-17%2B-f5f5f7?style=flat-square&labelColor=202329">
+  <img alt="SwiftUI" src="https://img.shields.io/badge/SwiftUI-native-ff7353?style=flat-square&labelColor=202329">
+  <img alt="Bluetooth Low Energy" src="https://img.shields.io/badge/Bluetooth-LE-41c6ff?style=flat-square&labelColor=202329">
+  <a href="research/README.md"><img alt="Research preview" src="https://img.shields.io/badge/status-research_preview-bba2ff?style=flat-square&labelColor=202329"></a>
+</p>
+
+<p align="center"><a href="#run-froop">Run Froop</a> · <a href="#signal-map">Signal map</a> · <a href="#accuracy">Accuracy</a> · <a href="DESIGN.md">Design</a> · <a href="lab/README.md">Signal lab</a> · <a href="research/feature-map.csv">125 research targets</a></p>
+
+**Froop** is a local-first iPhone app for exploring heart rate, sleep and training load from a wearable. Built by [Nima Jafari](https://github.com/NimaJafariComp). The app records supported Bluetooth readings, keeps a local history and lets you inspect the data behind each estimate.
+
+A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The other 23 hours and 44 minutes stay blank. That distinction carries through to the charts, training zones and personal baselines.
+
+## Inside the app
+
+<table>
+<tr><th>Today</th><th>Sleep</th><th>Health</th></tr>
+<tr>
+<td width="33%"><img src="docs/images/today.png" alt="Today with Sleep, Recovery and Strain rings above a heart rate trace"></td>
+<td width="33%"><img src="docs/images/sleep.png" alt="Sleep duration, score and recorded time"></td>
+<td width="33%"><img src="docs/images/health.png" alt="Seven-day history and Health Monitor"></td>
+</tr>
+<tr><th>Heart rate</th><th>Sleep stages</th><th>Stress Monitor</th></tr>
+<tr>
+<td><img src="docs/images/heartrate.png" alt="Heart rate range with a selected 15-minute window"></td>
+<td><img src="docs/images/stages.png" alt="Four sleep stages with unclassified time left blank"></td>
+<td><img src="docs/images/stress.png" alt="Experimental stress by time of day with gaps"></td>
+</tr>
+</table>
+
+*Native simulator screenshots with synthetic recordings. The values illustrate the interface and carry no physiological evidence.*
+
+- **Today** brings Sleep, Recovery and Strain together. Select a different date to review earlier readings.
+- **Activity** records workouts, supports configurable heart-rate zones and asks you to review suggested workouts before saving.
+- **Sleep** shows duration, continuity and experimental stages. Uncertain intervals stay unclassified.
+- **Health** keeps iPhone recordings and band history distinguishable. Select a day to inspect individual 15-minute ranges.
+- **More** holds device controls, the journal and setup. Some workflows remain previews.
+
+## Run Froop
+
+Use a Mac with Xcode, an installed iOS simulator runtime, Python 3 and the Xcode command-line tools. The app targets iOS 17 and later. The project and scheme retain their original internal name, **Pulse**.
+
+```sh
+git clone https://github.com/NimaJafariComp/froop.git
+cd froop
+make simulator
+open Pulse.xcodeproj
+```
+
+Choose the **Pulse** scheme and an iPhone simulator, then press **Run**. To explore selected preview screens, add `-PulseSample complete` or `-PulseSample gaps` to the Debug scheme’s launch arguments. These fixtures cover selected screens. The gallery above uses a separate synthetic recording replay.
+
+### Use your own band
+
+The current adapter targets **WHOOP MG**. Froop is an independent project. It is not affiliated with, sponsored by or endorsed by WHOOP. The device name identifies the hardware studied. Other watches need their own adapter.
+
+1. Enable heart-rate broadcasting on your band. This may require the manufacturer’s app.
+2. Run `python3 scripts/configure_band.py` in a terminal. Enter your own band code at the hidden prompt. This writes an ignored local selection filter to `private/Owner.xcconfig`.
+3. In Xcode, select your development team, set a unique bundle identifier and check the target’s signing capabilities. Build and run on your iPhone.
+4. Allow Bluetooth access, connect the selected band and confirm live heart rate before opting into recording.
+
+The filter matches an advertised name. It does not establish device identity cryptographically. Keep configured builds private. Never upload your band code, configuration, recordings, health exports or diagnostic logs to an issue.
+
+## Signal map
+
+**Sampling rate describes delivery.** It does not tell you how close a reading is to a reference instrument. Observations below apply to tested configurations. Raw research streams are disabled in the normal app.
+
+| Signal | What Froop can read or compute | Evidence boundary |
+| --- | --- | --- |
+| Heart rate | Standard Bluetooth heart rate, roughly one report per second | Live delivery observed. Reference error unmeasured |
+| Battery and firmware | Percentage and device information when exposed | Device-reported values |
+| Beat intervals | Optional timing words, screened RMSSD and breathing estimates | Timing quality and source matter |
+| Motion | Signed acceleration and rotation, around 100 samples/s | Research decoder. Physical scale and axes need calibration |
+| Optical | Approximately 25 values/s per active column | Wavelengths and gain unresolved |
+| Movement | Counter changes and experimental activity suggestions | A counter increment may differ from a footfall |
+| Skin temperature | Candidate field in hundredths of °C, displayed in °F | Wrist calibration unverified |
+| Blood oxygen | Experimental overnight code summaries | A code of 96 cannot establish 96% SpO₂ |
+| ECG | Candidate electrical packet analysis | Standalone recording and waveform validation remain open |
+| Blood pressure | Cuff calibration research and eligibility logic | No validated pressure output |
+| Stored history | Replay, conflict checks, charts and coverage | Automatic retrieval after disconnection remains unverified |
+
+[24 sensor and input domains](research/sensor-map.csv) · [Decoder notes](research/README.md) · [Research inventory](research/feature-map.csv) · [Source catalogue](research/references.csv)
+
+## Accuracy
+
+The most useful benchmark so far is also a warning about interpreting the scores. On a [public Apple Watch dataset](research/SLEEP.md), a simple rule that always guessed light sleep was close to the four-stage model.
+
+| Exploratory comparison | Epochs | Froop accuracy | Always light |
+| --- | ---: | ---: | ---: |
+| All eligible epochs | 25,256 | 57.61% | 56.56% |
+| After withholding uncertain epochs | 20,831 | 60.64% | 55.60% |
+
+The model missed more than half of the retained wake epochs. Training decisions used the same cross-validation folds. **These figures do not measure accuracy on MG.** No clinical accuracy is claimed for any score. Do not use Froop for diagnosis, treatment or emergency monitoring.
+
+### How calibration works
+
+Sleep duration and nightly comparisons use eligible nights from the preceding week. The selected night stays out of its own baseline. Where three usable nights are required, the interface shows progress until all three qualify. Experimental Stress needs five usable minutes on each of at least three prior days and keeps the two recording sources separate. Feature milestones in the [calibration catalogue](firmware/bench/CalibrationTimeline.swift) can have different requirements.
+
+Froop’s scores are independent estimates. The [125-row feature map](research/feature-map.csv) includes research questions, external dependencies and unfinished workflows. It is not a count of working features.
+
+## Engineering
+
+```mermaid
+flowchart LR
+    A[Band] --> B[CoreBluetooth]
+    B --> C[Live receipts]
+    B --> D[Received history]
+    C --> E[(Local SQLite)]
+    D --> E
+    E --> F[Timing and gap checks]
+    F --> G[Personal baselines]
+    F --> H[SwiftUI charts]
+    G --> H
+```
+
+| Area | Start here |
+| --- | --- |
+| Device selection and live recording | [Receiver](Pulse/Receiver.swift) · [Recorder](Pulse/LiveRecorder.swift) |
+| Stored reports and timing | [Decoder](firmware/bench/StoredSummary.swift) · [Signal review](Pulse/SensorReview.swift) · [Coverage](Pulse/WindowCoverage.swift) |
+| Experimental models | [Sleep](Pulse/SleepTimeline.swift) · [Recovery](Pulse/NightSeries.swift) · [Stress](Pulse/StressTimeline.swift) |
+| Design | [Precision](DESIGN.md) · [SwiftUI components](Pulse/DesignSystem/Precision.swift) |
+| Offline experiments | [Swift research modules](firmware/bench/) · [Portable C and Python lab](lab/) |
+
+Core analysis runs locally. Optional exports and partner integrations require separate setup. The source distribution excludes personal archives, signing material, vendor binaries, extracted applications and raw research datasets. The portable lab simulates a recorder and does not install firmware on a watch.
+
+### Verification
+
+```sh
+make check                              # App logic, replay and inert receiver
+make -C firmware check-features check-export
+make -C lab check                       # Synthetic signal path, no watch needed
+make iphone                             # Unsigned iOS build
+```
+
+Contributions are welcome. For decoder changes, include a minimal synthetic fixture, expected units and a failure case. For estimates, document the baseline, missing-data rules, comparison population and error metric.
+
+## License and credits
+
+[MIT](LICENSE) © 2026 Nima Jafari. Third-party names and datasets remain subject to their respective rights and terms. Sleep-model attribution and dataset licensing are in [Sleep research](research/SLEEP.md). Thanks to the public research and interoperability communities, including [OpenStrap](https://github.com/OpenStrap/analytics) and [NOOP](https://github.com/ryanbr/noop).

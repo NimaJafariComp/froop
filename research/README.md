@@ -1,0 +1,71 @@
+# Sensor research
+
+Froop is an independent local-first research application. This document separates a transport format, a decoded field, a physiological interpretation and a validated measurement. A successful parser does not establish clinical accuracy. Results depend on the device revision and data source.
+
+## Data path
+
+1. Discover the selected device with the operating system Bluetooth permission flow.
+2. Subscribe to supported characteristics. The standard Heart Rate Service (180D, measurement 2A37) conveys processed heart rate and optional interval fields. Battery Service 180F, characteristic 2A19, conveys a percentage when supported.
+3. Preserve source, receipt time and available device time independently. Reject invalid lengths, unsupported revisions, duplicate conflicts and discontinuities before computing summaries.
+4. Store locally with explicit opt-in. Use contiguous qualified intervals for duration and zones. Missing intervals remain gaps.
+5. Compute experimental estimates only from qualified inputs and matching source baselines. Keep phone-only workflows such as GPS separately labeled.
+
+The [Bluetooth Heart Rate Service specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html) defines flags and interval units. The [Battery Service specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html) defines battery level. Bluetooth access depends on device support and authorization.
+
+## Signal status
+
+| Signal | Interpretation | Evidence and limits |
+|---|---|---|
+| Heart rate | Processed beats per minute | Live standard notifications and historical summary fields can be parsed. Approximately one report per second was observed in a test configuration. Physical reference accuracy remains unverified. |
+| Beat intervals | Optional timing values | Standard HRS uses units of 1/1024 second. Presence is intermittent. Proprietary interval words require separate timing qualification. Reject gaps and ambiguous timing. |
+| Motion | Signed acceleration and rotation axes | Motion packets were decoded at approximately 100 samples/s in a tested configuration. Axis scale and independent physical calibration remain open. |
+| Optical | Signed optical sample columns | Populated columns were observed at approximately 25 values/s per column in one configuration. Wavelength assignment and physiological scaling remain unverified. |
+| Skin temperature | Candidate temperature fields | Historical fields support experimental Celsius interpretation and Fahrenheit display. Calibration and reference agreement remain unverified. Skin temperature differs from core temperature. |
+| Oxygen | Candidate historical code | Code values are displayed as codes until a saturation mapping is established. No clinical SpO₂ claim. |
+| ECG | Electrical signal candidate | Standalone acquisition and waveform interpretation remain unverified. |
+| Blood pressure | Estimation research | No validated measurement or calibration model. Do not use for clinical decisions. |
+| Movement counter | Counter changes | Adjacent changes can be summarized with coverage. Counter increments are not established footfalls. |
+
+## Historical records
+
+A saved record can be replayed and checked for count, ordering and checksum consistency. Matching a stored capture is stronger evidence than matching a count alone. A phone recording is separate from disconnected storage and later retrieval. Automatic offline retrieval remains unverified. Deduplicate identical copies and exclude conflicting seconds. A single reading can mark a date while only contiguous pairs contribute duration. Summaries keep source clocks separate.
+
+## Accuracy and interpretation
+
+| Output | Present evidence | Needed for an accuracy claim |
+|---|---|---|
+| Heart rate and zones | Parser, replay and gap handling tests | Independent synchronized reference across rest, exercise and motion |
+| HRV | Screened interval differences in complete minutes | Matched ECG timing, artifact analysis and participant-level agreement |
+| Sleep | Experimental heart-rate-based stages and timing | Polysomnography, held-out nights, confusion matrix and wake specificity |
+| Recovery and stress | Independent experimental models with personal baselines | Prospective validation, missing-data analysis and independent outcomes |
+| Temperature | Candidate field conversion, unit tests | Calibrated skin-temperature reference and placement controls |
+| Oxygen and pressure | Research fields or incomplete models | Independent reference and intended-use validation |
+
+See the [sleep benchmark](SLEEP.md) for the dataset, results and limitations.
+
+For validation, report coverage and exclusions alongside bias, absolute error and agreement limits by participant and activity. For sleep, report stage confusion and sleep/wake sensitivity and specificity separately. Never equate simulated correctness with physiological accuracy.
+
+## Feature inventory
+
+[feature-map.csv](feature-map.csv) lists the 125 researched feature categories and their input categories. It is an inventory of research targets, including external services and historical features. Inclusion does not imply availability, implementation or eligibility.
+
+## Decoder design
+
+The local parser keeps the raw fields alongside source and clock metadata. Historical summary records carry an index, seconds and fractional time, pulse, optional interval words, status fields and candidate thermal and motion fields. Interpretations are qualified independently.
+
+| Field family | Handling |
+|---|---|
+| Time | Compare device seconds, fractional time and index progression. A receipt timestamp measures transport arrival. |
+| Pulse | Reject values outside the supported physiological display range of 30–220 bpm. A valid code alone does not prove accuracy. |
+| Interval words | Preserve raw words. Require a coherent consecutive sequence for experimental variability. Do not assume the proprietary scale matches standard HRS. |
+| Motion | Preserve signed axis values and source flags. Verify physical orientation and scale independently. |
+| Temperature | Candidate signed hundredths of a degree Celsius. The unavailable sentinel is −50 °C. Convert Fahrenheit as Celsius × 1.8 + 32 only for accepted values. |
+| Optical | Keep source and detector slots separate. Do not assign red or infrared from slot order alone. |
+| Counter | Require comparable consecutive reports. Resets and source switches invalidate a difference. |
+| Status | Preserve unknown flag combinations and distinguish unavailable from zero. |
+
+## Reading test results
+
+Unit tests use generated records with known timestamps, gaps, duplicate transfers and conflicts. They establish implementation behavior under those inputs. They do not establish that a particular device delivers the records while disconnected. The live collector and saved-history path have separate tests. Independent physiological validation remains outstanding.
+
+The feature inventory uses input categories such as HR, IBI, MOTION, PPG, TEMP, SPO2, ECG and HISTORY. ENTRY refers to user-entered data. GPS refers to the phone location source. CLOUD and IMPORT require separately authorized services or files.
