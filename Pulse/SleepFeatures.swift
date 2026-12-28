@@ -68,12 +68,12 @@ struct SleepStagesPage: View {
                     Spacer()
                     metric("Restorative", night.restorative)
                 }
-                StagePlot(night: night).precisionPanel()
+                StagePlot(night: night, breakdown: true).precisionPanel()
             } else {
                 ExperimentalStageReview(context: context)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(night == nil ? "Guide to the stages" : "Time in each stage").lifeCaption().foregroundStyle(Palette.secondaryText)
+                Text("Guide to the stages").lifeCaption().foregroundStyle(Palette.secondaryText)
                 ForEach(SleepTimeline.Stage.allCases, id: \.self) { stage in
                     DisclosureGroup {
                         Text(stage.detail).font(.subheadline).foregroundStyle(Palette.secondaryText)
@@ -82,24 +82,9 @@ struct SleepStagesPage: View {
                         HStack(spacing: 10) {
                             Circle().fill(stage.color).frame(width: 9, height: 9)
                             Text(stage.rawValue).font(.subheadline.weight(.semibold)).frame(minWidth: 48, alignment: .leading)
-                            if let night {
-                                let duration = night.totals[stage] ?? 0
-                                let share = duration / night.window.duration
-                                ProgressView(value: min(1, share)).tint(stage.color).accessibilityHidden(true)
-                                Text(night.missing > 0 && duration == 0 ? "—" : NightWindow.displayTime(duration))
-                                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                                    .frame(minWidth: 64, alignment: .trailing)
-                                Text(night.missing > 0 && duration == 0 ? "—" : share.formatted(.percent.precision(.fractionLength(0))))
-                                    .font(.footnote.monospacedDigit()).foregroundStyle(Palette.secondaryText)
-                                    .frame(minWidth: 38, alignment: .trailing)
-                            }
                         }.frame(minHeight: 44)
                     }
                     if stage != .deep { Divider() }
-                }
-                if let night {
-                    Text("Shares use the entire \(NightWindow.displayTime(night.window.duration)) window, including time awake.")
-                        .font(.footnote).foregroundStyle(Palette.secondaryText)
                 }
             }.precisionPanel()
             if let night {
@@ -126,7 +111,7 @@ private struct ExperimentalStageReview: View {
     @Environment(Receiver.self) private var receiver: Receiver?
     @Environment(\.scenePhase) private var phase
     @State private var requested = false
-    @State private var result: (key: Request, timeline: SleepTimeline?)?
+    @State private var result: (key: Request, timeline: SleepTimeline?, pulse: [NightPulsePoint])?
     @State private var failed = false
     @State private var retry = false
 
@@ -149,16 +134,7 @@ private struct ExperimentalStageReview: View {
                 .font(.headline).foregroundStyle(Palette.sleep)
             if let key, let result, result.key == key {
                 if let night = result.timeline {
-                    StagePlot(night: night).id(key.window).privacySensitive()
-                    ForEach(SleepTimeline.Stage.allCases, id: \.self) { stage in
-                        let time = night.totals[stage] ?? 0
-                        HStack {
-                            Text(stage.rawValue).fontWeight(.medium).frame(minWidth: 52, alignment: .leading)
-                            ProgressView(value: time / night.window.duration).tint(stage.color).accessibilityHidden(true)
-                            Text(time == 0 && night.missing > 0 ? "—" : NightWindow.displayTime(time))
-                                .monospacedDigit().frame(minWidth: 68, alignment: .trailing)
-                        }.accessibilityElement(children: .combine)
-                    }
+                    StagePlot(night: night, breakdown: true, pulse: result.pulse).id(key.window).privacySensitive()
                     Text("Heart rate can suggest patterns, but it often confuses stages. These estimates don’t affect your scores.")
                 } else {
                     Text("We need a complete sleep period with at least two hours of changing heart rate saved on your band. Your diary can’t fill missing readings.")
@@ -193,7 +169,7 @@ private struct ExperimentalStageReview: View {
                 let input = try await receiver.recorder.database.stageInput(in: key.window)
                 guard !Task.isCancelled else { return }
                 let night = input.flatMap { PulseStageExperiment.estimate(window: $0.window, rates: $0.rates) }
-                result = (key, night)
+                result = (key, night, input.map { NightPulsePoint.trace(start: $0.window.start, rates: $0.rates) } ?? [])
             } catch {
                 if !Task.isCancelled { failed = true }
             }
@@ -226,9 +202,85 @@ struct StageSparkline: View {
     }
 }
 
+private struct NightPulsePoint: Identifiable {
+    let id: Date
+    let bpm: Double
+
+    // stageInput requires a contiguous, validated reading for every second.
+    static func trace(start: Date, rates: [Double]) -> [Self] {
+        stride(from: 0, to: rates.count, by: 30).map { i in
+            let slice = rates[i..<min(i + 30, rates.count)]
+            return Self(id: start.addingTimeInterval(Double(i)),
+                        bpm: slice.reduce(0, +) / Double(slice.count))
+        }
+    }
+}
+
+private struct NightPulseChart: View {
+    let night: SleepTimeline
+    let points: [NightPulsePoint]
+    let focus: SleepTimeline.Stage?
+    @Binding var cursor: Date?
+
+    var body: some View {
+        let low = floor((points.map(\.bpm).min() ?? 0) / 5) * 5
+        let high = ceil((points.map(\.bpm).max() ?? 0) / 5) * 5
+        Chart {
+            ForEach(points) { sample in
+                LineMark(x: .value("Time", sample.id), y: .value("BPM", sample.bpm))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                    .foregroundStyle(Palette.sleep.opacity(focus == nil ? 0.95 : 0.32))
+            }
+            if let cursor {
+                RuleMark(x: .value("Time", cursor)).lineStyle(.init(lineWidth: 1, dash: [3, 3]))
+            }
+        }
+        .chartXScale(domain: night.window.start...night.window.end)
+        .chartYScale(domain: (low - 4)...(high + 4))
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                AxisValueLabel()
+            }
+        }
+        .chartXAxis(.hidden)
+        .chartPlotStyle { plot in
+            plot.overlay {
+                Canvas { context, size in
+                    guard let focus else { return }
+                    let scale = size.width / night.window.duration
+                    var mask = Path()
+                    for span in night.spans where span.stage == focus {
+                        let x = span.interval.start.timeIntervalSince(night.window.start) * scale
+                        mask.addRect(CGRect(x: x, y: 0, width: span.interval.duration * scale, height: size.height))
+                    }
+                    context.clip(to: mask)
+                    context.fill(mask, with: .linearGradient(Gradient(colors: [focus.color.opacity(0.35), .clear]),
+                                                             startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                    var trace = Path()
+                    for sample in points {
+                        let x = sample.id.timeIntervalSince(night.window.start) * scale
+                        let point = CGPoint(x: x, y: size.height * (high + 4 - sample.bpm) / (high - low + 8))
+                        if trace.isEmpty { trace.move(to: point) } else { trace.addLine(to: point) }
+                    }
+                    context.stroke(trace, with: .color(focus.color), lineWidth: 1.8)
+                }.allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .inspectTime($cursor)
+        .frame(height: 132)
+        .accessibilityLabel("Overnight heart rate, 30 second averages in beats per minute")
+    }
+}
+
 private struct StagePlot: View {
     let night: SleepTimeline
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var breakdown = false
+    var pulse: [NightPulsePoint] = []
+    @State private var lanes = false
+    @State private var focus: SleepTimeline.Stage?
+    @ScaledMetric(relativeTo: .caption) private var plotHeight = 184.0
     @State private var cursor: Date?
 
     var body: some View {
@@ -236,68 +288,209 @@ private struct StagePlot: View {
         let selected = cursor.flatMap { night.span(at: $0) }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Overnight").lifeCaption()
+                Text(focus?.rawValue ?? "Overnight").lifeCaption()
+                    .foregroundStyle(focus?.color ?? .primary)
+                    .contentTransition(.opacity)
                 Spacer()
                 Text("\(window.clockTime(window.start)) – \(window.clockTime(window.end))")
                     .font(.caption.monospacedDigit()).foregroundStyle(Palette.secondaryText)
             }
-            Chart {
-                ForEach(night.spans.indices, id: \.self) { index in
-                    let span = night.spans[index]
-                    let prior = index > 0 ? night.spans[index - 1] : nil
-                    if let prior, prior.interval.end == span.interval.start {
-                        RuleMark(x: .value("Change", span.interval.start),
-                                 yStart: .value("From", prior.stage.lane), yEnd: .value("To", span.stage.lane))
-                            .foregroundStyle(span.stage.color.opacity(0.68))
-                            .lineStyle(StrokeStyle(lineWidth: 1.5))
+            if !pulse.isEmpty {
+                HStack {
+                    Text(lanes ? "Sleep stages" : "Heart rate · bpm").font(.subheadline.bold())
+                    Spacer()
+                    Button { lanes.toggle() } label: {
+                        Label(lanes ? "Heart rate" : "Stages", systemImage: lanes ? "waveform.path.ecg" : "chart.bar.xaxis")
+                            .font(.footnote.bold()).frame(minHeight: 44).contentShape(Rectangle())
                     }
-                    BarMark(xStart: .value("Start", span.interval.start), xEnd: .value("End", span.interval.end),
-                            y: .value("Stage", span.stage.lane), height: .fixed(21))
-                        .foregroundStyle(span.stage.color.gradient).cornerRadius(5)
-                        .opacity(cursor == nil || selected?.id == span.id ? 1 : 0.52)
-                        .accessibilityLabel(span.stage.rawValue)
-                        .accessibilityValue("\(window.clockTime(span.interval.start)) to \(window.clockTime(span.interval.end))")
-                }
-                if let cursor {
-                    RuleMark(x: .value("Time", cursor)).foregroundStyle(Color.primary)
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                }
+                }.padding(.vertical, -6)
             }
-            .chartXScale(domain: window.start...window.end)
-            .chartYScale(domain: 0.0...4.0)
-            .chartYAxis {
-                AxisMarks(position: .leading, values: [0.5, 1.5, 2.5, 3.5]) { tick in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
-                    AxisValueLabel {
-                        if let stage = SleepTimeline.Stage.allCases.first(where: { $0.lane == tick.as(Double.self) }) {
-                            Text(stage.rawValue).font(.caption2).foregroundStyle(Palette.secondaryText)
-                                .frame(width: 42, alignment: .leading)
-                        }
-                    }
-                }
+            if !pulse.isEmpty && !lanes {
+                NightPulseChart(night: night, points: pulse, focus: focus, cursor: inspection)
+                    .accessibilityIdentifier("sleep.timeline")
+            } else {
+                stageLanes
             }
-            .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 2)) { AxisValueLabel(format: .dateTime.hour()) } }
-            .inspectTime($cursor)
-            .frame(height: 168)
-            .accessibilityIdentifier("sleep.timeline")
             Group {
-                if let span = selected {
+                if let focus {
+                    Text("\(focus.rawValue) · \(NightWindow.displayTime(night.totals[focus] ?? 0)) across the night")
+                        .foregroundStyle(focus.color)
+                } else if let span = selected {
                     Text("\(span.stage.rawValue) · \(window.clockTime(span.interval.start)) – \(window.clockTime(span.interval.end)) · \(NightWindow.displayTime(span.interval.duration))")
                         .foregroundStyle(span.stage.color)
                 } else if let cursor {
                     Text("\(window.clockTime(cursor)) · No stage recorded")
                 } else {
-                    Label("Touch the timeline to explore", systemImage: "hand.draw")
+                    Label(breakdown ? "Slide on the chart or tap a stage below" : "Tap or slide to see each stage", systemImage: "hand.draw")
                 }
             }
             .font(.footnote.weight(.medium).monospacedDigit()).foregroundStyle(Palette.secondaryText)
             .contentTransition(.opacity)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected?.id)
             if night.missing > 0 {
-                Text("\(NightWindow.displayTime(night.missing)) unclassified. Gaps are excluded from each stage.")
+                Label("\(NightWindow.displayTime(night.missing)) without a stage estimate", systemImage: "rectangle.dashed")
                     .font(.footnote).foregroundStyle(Palette.stress)
             }
+            if breakdown {
+                Divider()
+                HStack {
+                    Text(focus == nil ? "Share of the night" : "When stages occurred").lifeCaption().foregroundStyle(Palette.secondaryText)
+                    Spacer()
+                    Button { select(nil) } label: {
+                        Label("All", systemImage: "arrow.uturn.backward")
+                            .font(.footnote.bold()).frame(minWidth: 48, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(focus == nil && cursor == nil)
+                    .accessibilityLabel("Show the whole night")
+                }.padding(.vertical, -6)
+                VStack(spacing: 0) {
+                    ForEach([SleepTimeline.Stage.awake, .light, .deep, .rem], id: \.self) { stage in
+                        stageButton(stage)
+                    }
+                }
+            }
         }
+    }
+
+    private var inspection: Binding<Date?> {
+        Binding(get: { cursor }, set: { time in
+            if time != nil { focus = nil }
+            cursor = time
+        })
+    }
+
+    private var stageLanes: some View {
+        let window = night.window
+        let selected = cursor.flatMap { night.span(at: $0) }
+        return Chart {
+            ForEach(night.spans.indices, id: \.self) { index in
+                let span = night.spans[index]
+                let prior = index > 0 ? night.spans[index - 1] : nil
+                let previousEnd = prior?.interval.end ?? window.start
+                if previousEnd < span.interval.start {
+                    gap(from: previousEnd, to: span.interval.start)
+                }
+                if let prior, prior.interval.end == span.interval.start {
+                    RuleMark(x: .value("Change", span.interval.start),
+                             yStart: .value("From", prior.stage.lane), yEnd: .value("To", span.stage.lane))
+                        .foregroundStyle(span.stage.color.opacity(0.72))
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .accessibilityHidden(true)
+                }
+                let highlighted = focus == span.stage
+                if highlighted {
+                    RectangleMark(xStart: .value("Stage start", span.interval.start),
+                                  xEnd: .value("Stage end", span.interval.end))
+                        .foregroundStyle(span.stage.color.opacity(0.15))
+                        .accessibilityHidden(true)
+                }
+                BarMark(xStart: .value("Start", span.interval.start), xEnd: .value("End", span.interval.end),
+                        y: .value("Stage", span.stage.lane), height: .fixed(highlighted ? 32 : (focus == nil ? 24 : 8)))
+                    .foregroundStyle(span.stage.color.gradient).cornerRadius(5)
+                    .opacity(focus != nil ? (highlighted ? 1 : 0.32) : (cursor == nil || selected?.id == span.id ? 1 : 0.52))
+                    .accessibilityLabel(span.stage.rawValue)
+                    .accessibilityValue("\(window.clockTime(span.interval.start)) to \(window.clockTime(span.interval.end)), \(NightWindow.displayTime(span.interval.duration))")
+            }
+            if let end = night.spans.last?.interval.end, end < window.end {
+                gap(from: end, to: window.end)
+            }
+            if let cursor {
+                RuleMark(x: .value("Time", cursor)).foregroundStyle(Color.primary)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
+        }
+        .chartXScale(domain: window.start...window.end)
+        .chartYScale(domain: 0.0...4.0)
+        .chartYAxis {
+            AxisMarks(position: .leading, values: [0.5, 1.5, 2.5, 3.5]) { tick in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                AxisValueLabel {
+                    if let stage = SleepTimeline.Stage.allCases.first(where: { $0.lane == tick.as(Double.self) }) {
+                        Text(stage.rawValue).font(.caption.weight(.semibold)).foregroundStyle(.primary)
+                            .frame(minWidth: 44, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 2)) { AxisValueLabel(format: .dateTime.hour()) } }
+        .inspectTime(inspection)
+        .frame(height: plotHeight)
+        .accessibilityIdentifier("sleep.timeline")
+    }
+
+    private func stageTrack(_ stage: SleepTimeline.Stage) -> some View {
+        let spans = night.spans.filter { $0.stage == stage }
+        let positions = spans.reduce(into: [TimeInterval(0)]) { offsets, span in
+            offsets.append((offsets.last ?? 0) + span.interval.duration)
+        }
+        return GeometryReader { proxy in
+            let scale = proxy.size.width / night.window.duration
+            ZStack(alignment: .leading) {
+                Canvas { context, size in
+                    var path = Path()
+                    for x in stride(from: CGFloat(0), through: size.width + size.height, by: 8) {
+                        path.move(to: CGPoint(x: x, y: 0))
+                        path.addLine(to: CGPoint(x: x - size.height, y: size.height))
+                    }
+                    context.stroke(path, with: .color(.secondary.opacity(0.25)), lineWidth: 3)
+                }
+                ForEach(spans.indices, id: \.self) { i in
+                    let interval = spans[i].interval
+                    let start = focus == nil ? positions[i] : interval.start.timeIntervalSince(night.window.start)
+                    Rectangle()
+                        .fill(focus == nil || focus == stage ? stage.color : Color.secondary.opacity(0.55))
+                        .frame(width: interval.duration * scale)
+                        .offset(x: start * scale)
+                }
+            }
+            .background(.primary.opacity(0.04))
+            .clipShape(.rect(cornerRadius: 4))
+        }
+        .frame(height: 13)
+        .accessibilityHidden(true)
+    }
+
+    private func select(_ stage: SleepTimeline.Stage?) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) {
+            cursor = nil
+            focus = focus == stage ? nil : stage
+        }
+    }
+
+    private func stageButton(_ stage: SleepTimeline.Stage) -> some View {
+        let duration = night.totals[stage] ?? 0
+        let share = duration / night.window.duration
+        let unknown = duration == 0 && night.missing > 0
+        let active = focus == stage
+        return Button { select(stage) } label: {
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: active ? "largecircle.fill.circle" : "circle")
+                        .foregroundStyle(active ? stage.color : Palette.secondaryText)
+                        .accessibilityHidden(true)
+                    Text(stage.rawValue).fontWeight(.semibold)
+                    Text(unknown ? "—" : share.formatted(.percent.precision(.fractionLength(0))))
+                        .font(.footnote.bold().monospacedDigit()).foregroundStyle(stage.color)
+                    Spacer(minLength: 0)
+                    Text(unknown ? "—" : NightWindow.displayTime(duration)).monospacedDigit().fontWeight(.semibold)
+                }
+                stageTrack(stage)
+            }
+            .padding(.vertical, 7).frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityHint(active ? "Show the whole night" : "Highlight this stage on the timeline")
+        .disabled(duration == 0)
+    }
+
+    private func gap(from start: Date, to end: Date) -> some ChartContent {
+        RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end))
+            .foregroundStyle(Palette.stress.opacity(0.16))
+            .accessibilityLabel("Unclassified")
+            .accessibilityValue("\(night.window.clockTime(start)) to \(night.window.clockTime(end))")
     }
 }
 

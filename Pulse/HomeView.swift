@@ -78,6 +78,9 @@ struct HomeView: View {
                                     daytime = summary.map { (window, revision, maximum, $0) }
                                 }
                                 .id([revision, zoneRevision, maximum ?? 0])
+                            if active, layout?.visible.contains(.activity) == true {
+                                DailyActivityStrip(date: date, day: day, failed: failed, openActivity: openActivity, receiver: receiver)
+                            }
                             if offset == 0, showInputs {
                                 CoachTodayCard { coach = true }
                             }
@@ -107,14 +110,14 @@ struct HomeView: View {
                             ForEach(layout.visible, id: \.self) { card in
                                 switch card {
                                 case .summary: lastNight(night, seconds: nightly?.seconds, scores: loadedNight?.scores)
-                                case .vitals: vitals
+                                case .vitals: vitals(loadedNight?.scores)
                                 case .activity: activity(day, date: date)
                                 case .insights: insight(day, date: date)
                                 case .stress:
                                     StressCard(receiver: receiver, date: date, active: showInputs) { health(.stress(offset)) }
                                         .id(revision)
                                 case .balance:
-                                    StrainRecoveryCard(today: clock.date, offset: $offset, daySignal: daily, nightSignal: nightly)
+                                    StrainRecoveryCard(today: clock.date, offset: $offset, daySignal: daily, nightSignal: nightly, scores: loadedNight?.scores)
                                 case .heartRate:
                                     if offset == 0, receiver.recorder.failure == nil {
                                         connection(compact: !receiver.active && (daily?.seconds ?? 0) > 0)
@@ -448,21 +451,58 @@ struct HomeView: View {
                 .accessibilityIdentifier("Night coverage")
     }
 
-    private var vitals: some View {
-        Button { health(.monitor(offset)) } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "heart.text.square").font(.title2).foregroundStyle(Palette.action)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Health Monitor").font(.headline)
-                    Text(FeatureContext(day: .now).sample ? "Compare sample readings with personal ranges." : "See last night’s readings.")
-                        .font(.subheadline).foregroundStyle(Palette.secondaryText)
+    private func comparison(_ title: String, icon: String, value: Double, typical: Double?, unit: String) -> some View {
+        let current = Int(value.rounded())
+        return HStack(spacing: 12) {
+            Image(systemName: icon).frame(width: 22).foregroundStyle(Palette.secondaryText)
+            Text(title).font(.subheadline.weight(.medium))
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text("\(current) \(unit)").font(.headline)
+                    if let typical {
+                        let delta = current - Int(typical.rounded())
+                        Image(systemName: delta == 0 ? "equal" : delta > 0 ? "arrow.up.right" : "arrow.down.right")
+                            .font(.caption.bold()).foregroundStyle(Palette.activity).accessibilityHidden(true)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Palette.secondaryText)
-            }
-            .multilineTextAlignment(.leading).padding(.vertical, 8).contentShape(Rectangle())
+                if let typical {
+                    Text("Usual \(Int(typical.rounded())) \(unit)").font(.caption).foregroundStyle(Palette.secondaryText)
+                }
+            }.monospacedDigit()
         }
-        .buttonStyle(.plain).accessibilityIdentifier("home.vitals")
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func vitals(_ score: NightEstimate?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let score, score.current.hasPulse, let hrv = score.current.variability, let low = score.current.lowBPM {
+                VStack(spacing: 8) {
+                    comparison("Overnight HRV", icon: "waveform.path.ecg", value: hrv, typical: score.usualVariability, unit: "ms")
+                    Divider()
+                    comparison("Overnight low", icon: "heart", value: low, typical: score.usualBPM, unit: "bpm")
+                    if score.usualBPM != nil {
+                        Text("Experimental · Compared with your median across \(score.pulseNights) previous nights.")
+                            .font(.caption).foregroundStyle(Palette.secondaryText).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }.precisionPanel(tint: Palette.pulse).privacySensitive()
+            }
+            Button { health(.monitor(offset)) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "heart.text.square").font(.title2).foregroundStyle(Palette.action)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Health Monitor").font(.headline)
+                        Text(FeatureContext(day: .now).sample ? "Compare sample readings with personal ranges." : "See last night’s readings.")
+                            .font(.subheadline).foregroundStyle(Palette.secondaryText)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Palette.secondaryText)
+                }
+                .multilineTextAlignment(.leading).padding(.vertical, 8).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("home.vitals")
+        }
     }
 
     private func activity(_ day: ActivityDay, date: Date) -> some View {
@@ -472,7 +512,7 @@ struct HomeView: View {
             Button(action: openActivity) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Label("Daily activity", systemImage: "figure.walk").font(.headline)
+                        Label("Workout details", systemImage: "figure.walk").font(.headline)
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
                     }
@@ -483,8 +523,7 @@ struct HomeView: View {
                         LabeledContent("Heart rate recorded", value: day.seconds > 0 ? NightWindow.duration(day.seconds) : "--")
                         LabeledContent("Peak heart rate", value: day.peak.map { "\($0) bpm" } ?? "--")
                         LabeledContent("Phone GPS", value: meters > 0 ? Measurement(value: meters, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road)) : "--")
-                        LabeledContent("Calories", value: "--")
-                        Text("Workout totals include saved sessions only. Calories are unavailable.")
+                        Text("Workout totals include saved sessions only.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }.contentShape(Rectangle())

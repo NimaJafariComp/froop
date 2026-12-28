@@ -100,6 +100,7 @@ struct NightEstimate: Sendable {
     }
 
     let current: Input
+    let priorSleep: [Input]
     let sleepNights, pulseNights: Int
     let usualSleep, usualBPM, usualVariability: Double?
     let midpointDeviationMinutes: Int?
@@ -138,7 +139,8 @@ struct NightEstimate: Sendable {
         let prior = history.filter { $0.period.end >= cutoff && $0.period.end <= current.period.start }
         let unique = Dictionary(grouping: prior) { calendar.startOfDay(for: $0.period.end) }
             .values.compactMap { $0.count == 1 ? $0.first : nil }
-        let durations = unique.filter { $0.continuity != nil }.compactMap(\.asleep)
+        priorSleep = unique.filter { $0.continuity != nil }
+        let durations = priorSleep.compactMap(\.asleep)
         let pulse = unique.filter { $0.hasPulse && $0.fromBand == current.fromBand }
         sleepNights = durations.count
         pulseNights = pulse.count

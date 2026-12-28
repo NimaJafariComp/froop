@@ -233,6 +233,140 @@ private struct DiaryWeek: View {
     }
 }
 
+struct SleepDurationComparison: View {
+    let asleep: TimeInterval
+    let reference: TimeInterval
+
+    var body: some View {
+        let delta = Int(asleep / 60) - Int(reference / 60)
+        VStack(alignment: .leading, spacing: 7) {
+            let scale = max(asleep, reference)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Hours asleep").foregroundStyle(Palette.secondaryText)
+                    Spacer()
+                    Text((asleep / reference).formatted(.percent.precision(.fractionLength(0))))
+                        .foregroundStyle(Palette.sleep).bold()
+                    Text(NightWindow.displayTime(asleep)).bold()
+                }
+                GeometryReader { proxy in
+                    Capsule().fill(LinearGradient(colors: [Palette.sleep.opacity(0.4), Palette.sleep],
+                                                  startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * asleep / scale)
+                }.frame(height: 10).accessibilityHidden(true)
+                GeometryReader { proxy in
+                    Capsule().fill(Palette.secondaryText.opacity(0.5))
+                        .frame(width: proxy.size.width * reference / scale)
+                }.frame(height: 10).accessibilityHidden(true)
+                HStack {
+                    Text("Sleep reference").foregroundStyle(Palette.secondaryText)
+                    Spacer()
+                    Text(NightWindow.displayTime(reference)).bold()
+                }
+            }.monospacedDigit()
+            if delta == 0 {
+                Text("You matched your sleep reference.")
+            } else {
+                let difference = NightWindow.duration(Double(abs(delta)) * 60)
+                Text(delta < 0 ? "You slept \(difference) less than the reference." : "You slept \(difference) more than the reference.")
+            }
+        }
+        .font(.footnote)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct SleepTimingWeek: View {
+    let score: NightEstimate
+
+    private struct Bar: Identifiable {
+        let id: Int
+        let start: Date
+        let end: Date
+        let midnight: Date
+        var bed: Double { midnight.timeIntervalSince(start) / 3600 }
+        var rise: Double { midnight.timeIntervalSince(end) / 3600 }
+    }
+
+    private var bars: [Bar] {
+        let calendar = Calendar.current
+        let anchor = calendar.startOfDay(for: score.current.period.end)
+        return (score.priorSleep + [score.current]).compactMap { input in
+            let midnight = calendar.startOfDay(for: input.period.end)
+            guard let index = calendar.dateComponents([.day], from: anchor, to: midnight).day,
+                  (-6...0).contains(index), input.continuity != nil,
+                  let start = input.onset, let span = input.span,
+                  start >= input.period.start, start.addingTimeInterval(span) <= input.period.end else { return nil }
+            return Bar(id: index, start: start, end: start.addingTimeInterval(span), midnight: midnight)
+        }
+    }
+
+    var body: some View {
+        let readings = bars
+        if readings.count > 1, readings.contains(where: { $0.id == 0 }) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label { Text("Sleep timing").lifeCaption() } icon: { Image(systemName: "moon.stars.fill") }
+                        .foregroundStyle(Palette.sleep)
+                    Spacer()
+                    Text("\(readings.count) of 7 nights").font(.caption).foregroundStyle(Palette.secondaryText)
+                }
+                let prior = readings.filter { $0.id < 0 }
+                Chart {
+                    if prior.count >= 3 {
+                        ForEach([prior.map(\.bed), prior.map(\.rise)], id: \.self) { times in
+                            let sorted = times.sorted()
+                            let usual = (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2]) / 2
+                            RuleMark(y: .value("Usual time", usual))
+                                .foregroundStyle(Palette.sleep.opacity(0.9))
+                                .lineStyle(.init(lineWidth: 1, dash: [4, 4]))
+                        }
+                    }
+                    ForEach(readings) { bar in
+                        RectangleMark(xStart: .value("Start", Double(bar.id) - 0.28),
+                                      xEnd: .value("End", Double(bar.id) + 0.28),
+                                      yStart: .value("Wake", bar.rise), yEnd: .value("Onset", bar.bed))
+                            .foregroundStyle((bar.id == 0 ? Palette.sleep : Palette.secondaryText.opacity(0.5)).gradient)
+                            .cornerRadius(5)
+                            .accessibilityLabel(bar.midnight.formatted(date: .abbreviated, time: .omitted))
+                            .accessibilityValue("\(bar.start, format: .dateTime.hour().minute()) to \(bar.end, format: .dateTime.hour().minute())")
+                    }
+                }
+                .chartXScale(domain: -6.5...0.5)
+                .chartYScale(domain: -9.0...3.0)
+                .chartXAxis {
+                    AxisMarks(values: (-6...0).map { Double($0) }) { mark in
+                        if let value = mark.as(Double.self),
+                           let day = Calendar.current.date(byAdding: .day, value: Int(value), to: score.current.period.end) {
+                            AxisValueLabel { Text(day, format: .dateTime.weekday(.narrow)) }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: [-8.0, -4.0, 0.0, 2.0]) { mark in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                        if let hour = mark.as(Double.self) {
+                            AxisValueLabel { Text("\((24 - Int(hour)) % 24):00") }
+                        }
+                    }
+                }
+                .frame(height: 145)
+                if prior.count >= 3 {
+                    Text("Dashed lines show your usual sleep and wake times across the previous \(prior.count) recorded nights.")
+                        .font(.caption).foregroundStyle(Palette.secondaryText)
+                }
+                if let minutes = score.midpointDeviationMinutes {
+                    Text("Your sleep midpoint varied by about \(minutes) min across \(score.sleepNights + 1) nights.")
+                        .font(.subheadline)
+                }
+                if readings.contains(where: { DateInterval(start: $0.start, end: $0.end).spansClockChange(in: .current) }) {
+                    Text("Clocks changed. Bars show elapsed time from midnight.").font(.footnote).foregroundStyle(Palette.secondaryText)
+                }
+            }.precisionPanel(tint: Palette.sleep)
+        }
+    }
+}
+
 struct OvernightView: View {
     let receiver: Receiver
     private var database: LiveDatabase { receiver.recorder.database }
@@ -262,12 +396,16 @@ struct OvernightView: View {
                         VStack(alignment: .leading, spacing: PrecisionLayout.sectionGap) {
                             nightSelector(selected)
                             bandNight(selected)
-                            recap(selected).precisionPanel()
                             let night = selected.period
                             FeatureRow(38, "Sleep stages", "chart.bar.xaxis", "Awake, REM, light and deep sleep") {
                                 SleepStagesPage(context: FeatureContext(day: night.end))
                             }
                             .tint(Palette.sleep)
+                            if let request = scoreRequest(selected), loadedScore?.request == request,
+                               let score = loadedScore?.estimate {
+                                SleepTimingWeek(score: score).privacySensitive()
+                            }
+                            recap(selected).precisionPanel()
                             picker(week).precisionPanel()
                             DailyHeartRate(database: database, day: night,
                                            refresh: selected.observed.end < night.end ? selected.observed.end : nil,
@@ -388,10 +526,14 @@ struct OvernightView: View {
         .precisionSurface(tint: Palette.sleep, radius: 15)
     }
 
-    private func bandNight(_ night: NightWindow) -> some View {
+    private func scoreRequest(_ night: NightWindow) -> ScoreRequest? {
         let enabled = phase == .active && !receiver.relaying && !FeatureContext(day: night.period.end).sample
-        let request = enabled && night.observed == night.period
+        return enabled && night.observed == night.period
             ? ScoreRequest(period: night.period, revision: receiver.archiveRevision) : nil
+    }
+
+    private func bandNight(_ night: NightWindow) -> some View {
+        let request = scoreRequest(night)
         return VStack {
             if let request, let loadedScore, loadedScore.request == request,
                let start = loadedScore.estimate.current.onset, let span = loadedScore.estimate.current.span,
@@ -424,8 +566,8 @@ struct OvernightView: View {
                                 }
                             }
                         }
-                        if let minutes = score.midpointDeviationMinutes {
-                            Text("Your sleep midpoint varied by \(minutes) min across \(score.sleepNights + 1) nights.")
+                        if let reference = score.durationReference {
+                            SleepDurationComparison(asleep: asleep, reference: reference)
                         } else {
                             Text("\(score.sleepNights) of 3 earlier nights available for comparison")
                         }

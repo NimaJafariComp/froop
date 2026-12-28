@@ -73,7 +73,7 @@ struct MetricDial: View {
                     .frame(maxWidth: alignScores ? 108 : 50)
                     .aspectRatio(1, contentMode: .fit)
             }
-            if showsLabels {
+            if showsLabels && (!large || estimate == nil) {
                 HStack(spacing: 4) {
                     if estimate != nil {
                         Image(systemName: symbol).font(.caption2).foregroundStyle(metric.tint)
@@ -91,13 +91,13 @@ struct MetricDial: View {
 
     private func dial(_ score: Double) -> some View {
         let progress = min(1, max(0, score / (metric == .strain ? 21 : 100)))
-        let stroke: CGFloat = large ? 10 : 7
+        let stroke: CGFloat = large ? 13 : 7
         let label = metric == .strain ? score.formatted(.number.precision(.fractionLength(1))) : "\(Int(score))"
         let fraction = reduceMotion || revealed ? progress : 0
         return ZStack {
             Circle()
                 .fill(RadialGradient(colors: [Palette.night.opacity(0.86), metric.tint.opacity(0.11)],
-                                     center: .center, startRadius: 6, endRadius: large ? 78 : 52))
+                                     center: .center, startRadius: 6, endRadius: large ? 114 : 52))
             Canvas { context, size in
                 let radius = min(size.width, size.height) / 2
                 let count = metric == .strain ? 21 : 50
@@ -122,20 +122,29 @@ struct MetricDial: View {
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.55), value: fraction)
                 }
             }.padding(8 + stroke / 2)
-            HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(label)
-                    .font(.system(size: scoreSize * (large ? 1.44 : 1), weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(reduceMotion ? .identity : .numericText(value: score))
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: score)
-                if metric != .strain {
-                    Text("%").font(large ? .headline : .footnote.weight(.semibold)).foregroundStyle(metric.tint)
+            VStack(spacing: 5) {
+                if large {
+                    Image(systemName: symbol).font(.title3).foregroundStyle(metric.tint).accessibilityHidden(true)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 1) {
+                    Text(label)
+                        .font(.system(size: scoreSize * (large ? 2.4 : 1), weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(reduceMotion ? .identity : .numericText(value: score))
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: score)
+                    if metric != .strain {
+                        Text("%").font(large ? .headline : .footnote.weight(.semibold)).foregroundStyle(metric.tint)
+                    }
+                }
+                .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, large ? 21 : 16)
+                if large {
+                    Text(metric.rawValue).lifeCaption().foregroundStyle(metric.tint)
+                        .lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, 24)
                 }
             }
-            .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, large ? 21 : 16)
         }
         .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: large ? 156 : 108)
+        .frame(maxWidth: large ? 228 : 108)
     }
 }
 
@@ -242,8 +251,20 @@ struct MetricView: View {
             .padding(.horizontal, 20).padding(.vertical, 6)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    readout
+                    scoreHeader
                     factors.precisionPanel(tint: metric.tint)
+                    if metric == .sleep, let scores {
+                        SleepTimingWeek(score: scores)
+                            .padding(.top, PrecisionLayout.sectionGap)
+                    } else if metric != .sleep, !receiver.relaying, !FeatureContext(day: date).sample {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Strain & Recovery").lifeCaption().accessibilityAddTraits(.isHeader)
+                            ScoreWeekChart(day: date)
+                        }
+                        .precisionPanel(tint: metric.tint)
+                        .padding(.top, PrecisionLayout.sectionGap)
+                    }
+                    readout
                     switch metric {
                     case .sleep: sleepReview
                     case .recovery:
@@ -374,31 +395,43 @@ struct MetricView: View {
         failed = issue || summary == nil
     }
 
-    private var readout: some View {
+    private var scoreHeader: some View {
         let summary = metric == .strain ? day?.coverage : signal
         let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                                               : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 14))
         return VStack(alignment: .leading, spacing: 12) {
             layout {
-                Text(metric == .strain ? "Heart rate" : "Overnight").lifeCaption()
+                Text("Experimental").lifeCaption()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(date, format: .dateTime.month().day().year()).font(.caption)
             }
             .foregroundStyle(Palette.secondaryText)
-            if metric != .strain {
-                MetricDial(metric: metric, summary: summary, scores: scores, large: true)
-                nightExplanation.font(.subheadline).foregroundStyle(Palette.secondaryText)
+            MetricDial(metric: metric, summary: summary, scores: scores, large: true)
+            Group {
+                if metric != .strain {
+                    nightExplanation
+                } else if let profile = summary?.loadProfile, profile.recordedStrain != nil {
+                    let hard = profile.secondsByWeight.suffix(2).reduce(0, +)
+                    Text("Of \(duration(profile.secondsByWeight.reduce(0, +))) recorded, \(duration(hard)) was at or above 80% of your maximum heart rate. Strain uses a 0–21 scale.")
+                } else {
+                    Text("To see strain, record your heart rate for at least a minute and set your maximum heart rate.")
+                }
             }
+            .font(.subheadline).foregroundStyle(Palette.secondaryText)
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        }
+        .padding(.vertical, 16)
+    }
+
+    private var readout: some View {
+        let summary = metric == .strain ? day?.coverage : signal
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                                              : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 14))
+        return VStack(alignment: .leading, spacing: 12) {
             if metric == .recovery, scores?.current.fromBand == true {
                 Text("From saved band history · Overnight pulse and beat timing")
                     .font(.footnote).foregroundStyle(Palette.secondaryText)
             } else if let summary, summary.seconds > 0 {
-                if metric == .strain { MetricDial(metric: metric, summary: summary, large: true) }
-                if metric == .strain, summary.loadProfile?.recordedStrain != nil {
-                    Text("Out of 21 for recorded time only")
-                        .font(.footnote.weight(.medium)).foregroundStyle(metric.tint)
-                        .frame(maxWidth: .infinity)
-                }
                 layout {
                     VStack(alignment: .leading, spacing: 4) {
                         PrecisionValue(value: NightWindow.displayTime(summary.seconds), unit: "", size: 38)
@@ -486,20 +519,31 @@ struct MetricView: View {
 
     @ViewBuilder private var nightExplanation: some View {
         if metric == .sleep {
-            if let scores, let reference = scores.durationReference {
-                Text("Your band detected \(duration(scores.current.asleep)) of sleep. Your score compares that with \(duration(reference)) and accounts for time awake during that stretch.")
+            if let scores, scores.sleep != nil, let asleep = scores.current.asleep, let span = scores.current.span {
+                if span - asleep >= 60 {
+                    Text("You spent \(duration(span - asleep)) awake during your sleep period. Your score reflects both sleep duration and how much of that period you slept.")
+                } else {
+                    Text("Your band marked nearly the full sleep period as asleep. Your score also reflects how long you slept.")
+                }
             } else if let scores, scores.current.continuity != nil {
                 Text("Your band flagged \(duration(scores.current.asleep)) of sleep. We have \(scores.sleepNights) of 3 earlier nights for comparison.")
             } else {
                 Text("Sleep needs a saved stretch with a clear start and end between 10 PM and 8 AM. Heart rate alone can’t tell us when you slept.")
             }
-        } else if let scores, let bpm = scores.usualBPM, let ms = scores.usualVariability {
-            Text("Your usual overnight low is \(Int(bpm.rounded())) bpm and your usual HRV is \(Int(ms.rounded())) ms. A lower pulse and higher HRV raise your estimate from a midpoint of 50%.")
+        } else if let scores, scores.recovery != nil, let low = scores.current.lowBPM,
+                  let usualLow = scores.usualBPM, let hrv = scores.current.variability, let usualHRV = scores.usualVariability {
+            let pulseChange = Int(low.rounded()) - Int(usualLow.rounded())
+            let hrvChange = Int(hrv.rounded()) - Int(usualHRV.rounded())
+            Text("Compared with \(scores.pulseNights) earlier nights in the past week, your overnight low was \(difference(pulseChange, unit: "bpm")) and your HRV was \(difference(hrvChange, unit: "ms")).")
         } else if let scores, scores.current.hasPulse {
             Text("We have \(scores.pulseNights) of 3 earlier nights from the same source. Keep recording overnight.")
         } else {
             Text("For a recovery estimate, record at least two hours of heart rate with five clear minutes of beat timing. The overnight window closes at 8 AM.")
         }
+    }
+
+    private func difference(_ change: Int, unit: String) -> String {
+        change == 0 ? "unchanged" : "\(abs(change)) \(unit) \(change > 0 ? "higher" : "lower")"
     }
 
     private var factors: some View {
@@ -509,9 +553,19 @@ struct MetricView: View {
                 .padding(.vertical, 14).accessibilityAddTraits(.isHeader)
             switch metric {
             case .sleep:
-                factor("Estimated sleep", "moon.fill", duration(scores?.current.asleep)) { explain("Estimated sleep", "We count time your band marked as sleep between two waking periods. This experimental reading cannot identify stages.", calibration: .sleepDetection) }
+                factor("Estimated sleep", "moon.fill", duration(scores?.current.asleep),
+                       comparison: scores?.usualSleep.map { "Usual \(duration($0))" }) { explain("Estimated sleep", "We count time your band marked as sleep between two waking periods. This experimental reading cannot identify stages.", calibration: .sleepDetection) }
                 Divider()
-                factor("Sleep reference", "moon.zzz", duration(scores?.durationReference)) { explain("Sleep reference", "We use the median of at least three nights from the past week, with a seven-hour minimum for adults. This is a comparison, not a personalized sleep prescription.", calibration: .sleepNeed) }
+                if let scores, scores.sleep != nil, let asleep = scores.current.asleep, let reference = scores.durationReference {
+                    Button(action: explainReference) {
+                        SleepDurationComparison(asleep: asleep, reference: reference)
+                            .padding(.vertical, 14).contentShape(Rectangle())
+                    }
+                    .multilineTextAlignment(.leading)
+                    .accessibilityHint("How Froop sets your sleep reference")
+                } else {
+                    factor("Sleep reference", "moon.zzz", duration(scores?.durationReference), action: explainReference)
+                }
                 Divider()
                 factor("Sleep timing variation", "moon.stars", scores?.midpointDeviationMinutes.map { "\($0) min" } ?? "--") {
                     explain("Sleep timing variation", "We compare the halfway point between falling asleep and waking up across this night and at least three earlier nights in the past week. A smaller spread means more consistent timing.", calibration: .sleepConsistency)
@@ -519,14 +573,16 @@ struct MetricView: View {
                 Divider()
                 factor("Sleep continuity", "bed.double", scores?.current.continuity.map { "\(Int(($0 * 100).rounded()))%" } ?? "--") { explain("Sleep continuity", "The share of your detected sleep period marked asleep. This does not measure total time in bed.", calibration: .sleepDetection) }
                 Divider()
-                factor("High Sleep Stress", "gauge.with.dots.needle.33percent") { explainSleep("Sleep Stress") }
+                factor("High sleep stress", "gauge.with.dots.needle.33percent") { explainSleep("Sleep Stress") }
             case .recovery:
-                factor("Experimental HRV", "waveform.path.ecg", (scores?.current.variability ?? signal?.experimentalRMSSD).map { "\(Int($0.rounded())) ms" } ?? "--", color: Palette.action) {
+                factor("Experimental HRV", "waveform.path.ecg", (scores?.current.variability ?? signal?.experimentalRMSSD).map { "\(Int($0.rounded())) ms" } ?? "--", color: Palette.action,
+                       comparison: scores?.recovery == nil ? nil : scores?.usualVariability.map { "Usual \(Int($0.rounded())) ms" }) {
                     explain("Heart Rate Variability", "Froop estimates RMSSD from clear minutes of beat timing. Saved band intervals are read as milliseconds and live intervals as 1,024 ticks per second. Each comparison uses one source and may include awake time.", calibration: .hrv)
                 }
                 Divider()
-                factor("Lowest 15-minute average", "heart.fill", (scores?.current.lowBPM ?? signal?.lowest?.average).map { "\(Int($0.rounded())) bpm" } ?? "--", color: Palette.heart) {
-                    explain("Resting Heart Rate", "Froop needs to know when you were asleep. Your lowest heart rate of the night can happen while you’re awake.", calibration: .restingHeartRate)
+                factor("Overnight low", "heart.fill", (scores?.current.lowBPM ?? signal?.lowest?.average).map { "\(Int($0.rounded())) bpm" } ?? "--", color: Palette.heart,
+                       comparison: scores?.recovery == nil ? nil : scores?.usualBPM.map { "Usual \(Int($0.rounded())) bpm" }) {
+                    explain("Resting Heart Rate", "This is the lowest 15-minute average. Froop needs to know when you were asleep. Your lowest heart rate of the night can happen while you’re awake.", calibration: .restingHeartRate)
                 }
                 Divider()
                 factor("Breathing estimate", "lungs.fill", breathing.map { "\($0.rate.formatted(.number.precision(.fractionLength(1)))) br/min" } ?? "--", color: Palette.activity) {
@@ -536,18 +592,18 @@ struct MetricView: View {
                 Divider()
                 factor("Sleep estimate", "moon.fill", scores?.sleep.map { "\($0)%" } ?? "--", color: Palette.sleep) { milestone = .sleep }
             case .strain:
-                factor("Heart Rate Zones 1–3", "heart.text.square", duration(day?.coverage.zoneGroups?.lower)) { zones = true }
+                factor("Heart rate zones 1–3", "heart.text.square", duration(day?.coverage.zoneGroups?.lower)) { zones = true }
                 Divider()
-                factor("Heart Rate Zones 4–5", "heart", duration(day?.coverage.zoneGroups?.upper)) { zones = true }
+                factor("Heart rate zones 4–5", "heart", duration(day?.coverage.zoneGroups?.upper)) { zones = true }
                 Divider()
-                factor("Strength Activity Time", "dumbbell", duration(strength)) { leave(for: .activity) }
+                factor("Strength activity", "dumbbell", duration(strength)) { leave(for: .activity) }
                 Divider()
                 BandStepLink(day: date)
             }
         }
     }
 
-    private func factor(_ label: String, _ icon: String, _ value: String = "--", color: Color? = nil,
+    private func factor(_ label: String, _ icon: String, _ value: String = "--", color: Color? = nil, comparison: String? = nil,
                         action: @escaping () -> Void) -> some View {
         let stacked = type.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
@@ -559,15 +615,22 @@ struct MetricView: View {
                 layout {
                     Text(label).font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if value != "--" { PrecisionValue(value: value, unit: "", size: 18) }
-                    else { Text("Unavailable").font(.caption).foregroundStyle(Palette.secondaryText) }
+                    if value != "--" {
+                        VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
+                            PrecisionValue(value: value, unit: "", size: 18)
+                            if let comparison {
+                                Text(comparison).font(.caption.monospacedDigit()).foregroundStyle(Palette.secondaryText)
+                            }
+                        }
+                    } else { Text("Unavailable").font(.caption).foregroundStyle(Palette.secondaryText) }
                 }
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.secondaryText)
             }
             .multilineTextAlignment(.leading)
             .padding(.vertical, 10).frame(minHeight: 52).contentShape(Rectangle())
         }
-        .accessibilityLabel(label).accessibilityValue(value == "--" ? "Unavailable" : value)
+        .accessibilityLabel(label)
+        .accessibilityValue(value == "--" ? "Unavailable" : [value, comparison].compactMap { $0 }.joined(separator: ", "))
     }
 
     private func duration(_ seconds: TimeInterval?) -> String {
@@ -577,6 +640,10 @@ struct MetricView: View {
 
     private func explain(_ title: String, _ message: String, calibration: CalibrationTimeline.Feature? = nil) {
         detail = Explanation(id: title, text: message, calibration: calibration)
+    }
+
+    private func explainReference() {
+        explain("Sleep reference", "We use the median of at least three nights from the past week, with a seven-hour minimum for adults. This is a comparison, not a personalized sleep prescription.", calibration: .sleepNeed)
     }
 
     private func explainSleep(_ title: String) {
@@ -681,7 +748,7 @@ struct MetricView: View {
             }
             ForEach(metric.trends, id: \.self) { label in
                 Button {
-                    explain(label, "\(range)\n\nWeekly comparisons are unavailable. " + metric.milestone.explanation)
+                    explain(label, "\(range)\n\n" + metric.milestone.explanation)
                 } label: {
                     HStack {
                         Text(label).font(.subheadline.weight(.semibold))
@@ -690,7 +757,7 @@ struct MetricView: View {
                     }
                     .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .accessibilityLabel("Weekly \(label)").accessibilityValue("Weekly comparison unavailable")
+                .accessibilityLabel("About weekly \(label)")
             }
         }
         .padding(.top, 12)

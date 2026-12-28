@@ -19,19 +19,36 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 <table>
 <tr><th>Today</th><th>Sleep</th><th>Health</th></tr>
 <tr>
-<td width="33%"><img src="docs/images/today.png" alt="Today with Sleep, Recovery and Strain rings above a heart rate trace"></td>
-<td width="33%"><img src="docs/images/sleep.png" alt="Sleep duration, score and recorded time"></td>
+<td width="33%"><img src="docs/images/today.png" alt="Today with Sleep, Recovery and Strain rings above steps, active calories, GPS distance and workout minutes"></td>
+<td width="33%"><img src="docs/images/sleep.png" alt="Sleep duration against the scoring reference and seven nights of sleep timing"></td>
 <td width="33%"><img src="docs/images/health.png" alt="Daily heart rate ranges over seven days and Health Monitor"></td>
+</tr>
+<tr><th>Sleep performance</th><th>Recovery</th><th>Strain</th></tr>
+<tr>
+<td><img src="docs/images/sleep-score.png" alt="Sleep score and timing, continuity and duration comparisons"></td>
+<td><img src="docs/images/recovery.png" alt="Recovery with heart rate and beat timing compared to earlier nights"></td>
+<td><img src="docs/images/strain.png" alt="Strain with time at high effort and recorded movement"></td>
 </tr>
 <tr><th>Heart rate</th><th>Sleep stages</th><th>Stress Monitor</th></tr>
 <tr>
 <td><img src="docs/images/heartrate.png" alt="Heart rate range with a selected 15-minute window"></td>
-<td><img src="docs/images/stages.png" alt="Four sleep stages with unclassified time left blank"></td>
+<td><img src="docs/images/stages.png" alt="Overnight heart rate, stage totals and unclassified minutes"></td>
 <td><img src="docs/images/stress.png" alt="Experimental stress by time of day with gaps"></td>
 </tr>
 </table>
 
 *These iPhone simulator screenshots use synthetic recordings and a sample maximum heart rate of 188 bpm. Gaps in the charts represent missing readings. The scores illustrate the interface only.*
+
+**Daily activity** shows recorded step increments, GPS distance and active minutes from saved workouts. The calorie figure is a preview. Real recordings show a dash until an energy estimate is available.
+
+**Sleep** compares recorded duration with Froop’s scoring reference. The seven-night view shows when each sleep period began and ended. Dashed lines mark the median of earlier recorded nights. Missing nights stay blank.
+
+**Sleep stages** starts with each stage’s share of the full night. Tap a stage to move the bars into time order and highlight its intervals on the heart-rate trace. Select **All** to return to totals. The trace shows 30-second averages. Unclassified minutes stay outside all four stage totals.
+
+[Watch the transition in the simulator](docs/images/sleep-stages.mp4) · [See Light sleep highlighted](docs/images/stages-light.png)
+
+**Strain and Recovery** share a seven-day chart on Today and both score pages. Read Strain against the left scale and Recovery against the right. Gaps indicate missing scores or a change of Recovery source.
+
 
 - **Today** brings Sleep, Recovery and Strain together. Select a different date to review earlier readings.
 - **Activity** records workouts, supports configurable heart-rate zones and asks you to review suggested workouts before saving.

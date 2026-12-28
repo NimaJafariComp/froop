@@ -821,9 +821,100 @@ struct TargetReview: View {
     }
 }
 
+struct DailyActivityStrip: View {
+    let date: Date
+    let day: ActivityDay
+    let failed: Bool
+    let openActivity: () -> Void
+    let receiver: Receiver
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var stepsOpen = false
+    @State private var energyOpen = false
+
+    var body: some View {
+        let context = FeatureContext(day: date)
+        let preview = ActivityPreview.display(for: context)
+        let meters = failed ? nil : day.runs.compactMap { $0.route?.distanceMeters }.reduce(0, +)
+        let seconds = failed ? nil : day.runs.reduce(0) { $0 + $1.seconds }
+        let distance = context.sample ? (context.gaps ? nil : 5240.0) : meters
+        let duration = context.sample ? preview.workout?.activeSeconds : seconds
+        VStack(spacing: 10) {
+            Button(action: openActivity) {
+                HStack {
+                    Text("Daily activity").font(.subheadline.bold())
+                    Spacer()
+                    if context.sample { Text("Sample").font(.caption) }
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .padding(.vertical, -8)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
+                                     count: typeSize.isAccessibilitySize ? 1 : typeSize > .large ? 2 : 4), spacing: 14) {
+                Button { stepsOpen = true } label: {
+                    if context.sample {
+                        let count = preview.hours.compactMap { hour -> Int? in
+                            if case .observed(let value) = hour.count { return value }
+                            return nil
+                        }.reduce(0, +)
+                        metric("Steps", "shoeprints.fill", Palette.pulse, count.formatted())
+                    } else if !receiver.relaying {
+                        StepReadings(day: date, receiver: receiver, compact: true) { _, totals in
+                            metric("Steps", "shoeprints.fill", Palette.pulse, totals.live?.formatted())
+                        }
+                    } else {
+                        metric("Steps", "shoeprints.fill", Palette.pulse, nil)
+                    }
+                }.accessibilityHint("Review experimental step counts by hour")
+                Button { energyOpen = true } label: {
+                    metric("Calories", "flame.fill", Palette.heart, preview.energy?.activeKcal.formatted(.number.precision(.fractionLength(0))), "kcal")
+                }
+                Button(action: openActivity) {
+                    let km = distance.flatMap { $0 > 0 ? ($0 / 1000).formatted(.number.precision(.fractionLength(1...2))) : nil }
+                    metric("Distance", "location.fill", Palette.activity, km, "km")
+                }.accessibilityHint("Distance from saved GPS workouts")
+                Button(action: openActivity) {
+                    let minutes = duration.flatMap { $0 > 0 ? ($0 < 60 ? "<1" : Int($0 / 60).formatted()) : nil }
+                    metric("Active", "timer", Palette.stress, minutes, "min")
+                }.accessibilityHint("Time in saved workouts")
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 12).padding(.vertical, 14)
+        .precisionSurface(tint: Palette.activity)
+        .sheet(isPresented: $stepsOpen) {
+            NavigationStack {
+                BandStepsPage(context: context).toolbar { Button("Done") { stepsOpen = false } }
+            }
+        }
+        .sheet(isPresented: $energyOpen) {
+            NavigationStack {
+                FeaturePage("Energy", context: context) { EnergyReview(energy: preview.energy) }
+                    .toolbar { Button("Done") { energyOpen = false } }
+            }
+        }
+    }
+
+    private func metric(_ title: LocalizedStringKey, _ symbol: String, _ tint: Color,
+                        _ value: String?, _ unit: String = "") -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(tint).accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value ?? "—").font(.headline).monospacedDigit()
+                if !unit.isEmpty { Text(unit).font(.caption2) }
+            }.lineLimit(1).minimumScaleFactor(0.74)
+            Text(title).font(.caption).foregroundStyle(Palette.secondaryText)
+        }
+        .frame(maxWidth: .infinity).contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(value.map { "\($0) \(unit)" } ?? "Unavailable")
+    }
+}
+
 private struct StepReadings<Content: View>: View {
     let day: Date
     let receiver: Receiver
+    var compact = false
     @ViewBuilder let content: ([LiveDatabase.StepHour], LiveDatabase.StepTotals) -> Content
     private struct Request: Equatable {
         let day: Date
@@ -843,7 +934,9 @@ private struct StepReadings<Content: View>: View {
             let key = Request(day: start, revision: receiver.archiveRevision,
                               cutoff: current ? Date(timeIntervalSinceReferenceDate: floor(clock.date.timeIntervalSinceReferenceDate / 60) * 60) : start, retry: retry)
             Group {
-                if failed == key {
+                if failed == key, compact {
+                    content([], .init(hours: []))
+                } else if failed == key {
                     Button("Couldn’t read movement. Try again") { retry.toggle() }.frame(minHeight: 44)
                 } else if let loaded, loaded.0.day == key.day, loaded.0.revision == key.revision,
                           loaded.0.retry == key.retry, loaded.0.cutoff <= key.cutoff {

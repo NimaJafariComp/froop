@@ -1002,6 +1002,67 @@ extension StressTimeline {
     }
 }
 
+extension StressTimeline.Span.Level {
+    var tint: Color {
+        switch self {
+        case .low: Palette.activity
+        case .moderate: Palette.stress
+        case .high: Palette.heart
+        }
+    }
+}
+
+struct StressTrace: View {
+    let records: [StressTimeline.Span]
+    let start: Date
+    let end: Date
+    let cursor: Date?
+
+    var body: some View {
+        Chart {
+            ForEach(records.indices, id: \.self) { index in
+                let item = records[index]
+                if item.workout {
+                    RectangleMark(xStart: .value("Start", item.time.start), xEnd: .value("End", item.time.end))
+                        .foregroundStyle(Palette.activity.opacity(0.18))
+                }
+                RectangleMark(xStart: .value("From", item.time.start), xEnd: .value("Until", item.time.end),
+                              yStart: .value("Base", 0.0), yEnd: .value("Level", item.value))
+                    .foregroundStyle(LinearGradient(colors: [item.level.tint.opacity(0.33), item.level.tint.opacity(0.035)],
+                                                    startPoint: .top, endPoint: .bottom))
+                if index > 0, records[index - 1].time.end == item.time.start {
+                    RuleMark(x: .value("Change", item.time.start),
+                             yStart: .value("Previous level", records[index - 1].value),
+                             yEnd: .value("Current level", item.value))
+                        .foregroundStyle(item.level.tint.opacity(0.8))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5))
+                }
+                RuleMark(xStart: .value("From", item.time.start), xEnd: .value("Until", item.time.end), y: .value("Level", item.value))
+                    .foregroundStyle(item.level.tint).lineStyle(StrokeStyle(lineWidth: 2.5))
+            }
+            if cursor == nil, let last = records.last {
+                RuleMark(x: .value("Last reading", last.time.end))
+                    .foregroundStyle(Palette.secondaryText).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .accessibilityHidden(true)
+                PointMark(x: .value("Last reading", last.time.end), y: .value("Score", last.value))
+                    .foregroundStyle(last.level.tint).symbolSize(36)
+                    .accessibilityHidden(true)
+            }
+            if let cursor {
+                RuleMark(x: .value("Selected", cursor)).lineStyle(StrokeStyle(dash: [3, 3])).foregroundStyle(Color.primary)
+            }
+        }
+        .chartXScale(domain: start...end)
+        .chartYScale(domain: -0.05...3.05)
+        .chartYAxis {
+            AxisMarks(position: .leading, values: [0.0, 1.0, 2.0, 3.0]) {
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                AxisValueLabel()
+            }
+        }
+    }
+}
+
 struct StressReview: View {
     typealias Interval = StressTimeline.Span
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1052,9 +1113,6 @@ struct StressReview: View {
                         note("Froop needs clear minutes of heart rate and beat timing on this day. Check-ins stay separate.")
                     }
                 } else {
-                    if let result {
-                        note("Experimental · Compares pulse and beat variability with \(result.priorDays) previous days. Exercise can raise the score. It doesn’t measure how you feel.")
-                    }
                     let records = timeline.spans.filter { includeTraining || !$0.workout }
                     if summaryFirst { summary(records, timeline) }
                     if timeline.workoutTime > 0 {
@@ -1067,6 +1125,9 @@ struct StressReview: View {
                         trace(records, timeline)
                     }
                     if !summaryFirst { summary(records, timeline) }
+                    if let result {
+                        note("Experimental · Compares pulse and beat variability with \(result.priorDays) previous days. Exercise can raise the score. It doesn’t measure how you feel.")
+                    }
                 }
             } else {
                 note("Conflicting time intervals. Stress and duration are unavailable for this day.")
@@ -1113,14 +1174,6 @@ struct StressReview: View {
         .sheet(isPresented: $breathing) { BreathingMinute() }
     }
 
-    private func tint(_ level: Interval.Level) -> Color {
-        switch level {
-        case .low: Palette.activity
-        case .moderate: Palette.stress
-        case .high: Palette.heart
-        }
-    }
-
     private func summary(_ records: [Interval], _ timeline: StressTimeline) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -1130,10 +1183,14 @@ struct StressReview: View {
                     .font(.caption).foregroundStyle(Palette.secondaryText)
             }
             if !records.isEmpty {
+                let observed = records.reduce(0) { $0 + $1.time.duration }
+                let low = records.filter { $0.level == .low }.reduce(0) { $0 + $1.time.duration }
+                Text("Stress was low for \((low / observed).formatted(.percent.precision(.fractionLength(0)))) of the recorded time.")
+                    .font(.headline)
                 ForEach(Interval.Level.allCases, id: \.self) { level in
                     let total = records.filter { $0.level == level }.reduce(0) { $0 + $1.time.duration }
                     LabeledContent(level.rawValue, value: NightWindow.duration(total)).font(.subheadline.monospacedDigit())
-                    ProgressView(value: total, total: timeline.elapsed.duration).tint(tint(level)).accessibilityHidden(true)
+                    ProgressView(value: total, total: observed).tint(level.tint).accessibilityHidden(true)
                 }
             }
             Divider()
@@ -1162,7 +1219,7 @@ struct StressReview: View {
             let selected = cursor.flatMap { timeline.span(at: $0) }
             if let record = cursor == nil ? records.last : selected, includeTraining || !record.workout {
                 PrecisionValue(value: record.value.formatted(.number.precision(.fractionLength(1))),
-                               unit: "of 3 · \(record.level.rawValue)", size: 46).foregroundStyle(tint(record.level))
+                               unit: "of 3 · \(record.level.rawValue)", size: 46).foregroundStyle(record.level.tint)
                     .contentTransition(.numericText(value: record.value))
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: record.value)
                 Text("\(record.time.start.formatted(date: .omitted, time: .shortened)) – \(record.time.end.formatted(date: .omitted, time: .shortened))\(record.workout ? " · Workout" : "")")
@@ -1172,39 +1229,7 @@ struct StressReview: View {
                 Text("\(cursor, format: .dateTime.hour().minute()) · \(selected?.workout == true ? "Workout omitted" : "No reading")")
                     .font(.subheadline.monospacedDigit())
             }
-            Chart {
-                ForEach(records.indices, id: \.self) { index in
-                    let item = records[index]
-                    if item.workout {
-                        RectangleMark(xStart: .value("Start", item.time.start), xEnd: .value("End", item.time.end))
-                            .foregroundStyle(Palette.activity.opacity(0.18))
-                    }
-                    RectangleMark(xStart: .value("From", item.time.start), xEnd: .value("Until", item.time.end),
-                                  yStart: .value("Base", 0.0), yEnd: .value("Level", item.value))
-                        .foregroundStyle(LinearGradient(colors: [tint(item.level).opacity(0.33), tint(item.level).opacity(0.035)],
-                                                        startPoint: .top, endPoint: .bottom))
-                    if index > 0, records[index - 1].time.end == item.time.start {
-                        RuleMark(x: .value("Change", item.time.start),
-                                 yStart: .value("Previous level", records[index - 1].value),
-                                 yEnd: .value("Current level", item.value))
-                            .foregroundStyle(tint(item.level).opacity(0.8))
-                            .lineStyle(StrokeStyle(lineWidth: 1.5))
-                    }
-                    RuleMark(xStart: .value("From", item.time.start), xEnd: .value("Until", item.time.end), y: .value("Level", item.value))
-                        .foregroundStyle(tint(item.level)).lineStyle(StrokeStyle(lineWidth: 2.5))
-                }
-                if let cursor {
-                    RuleMark(x: .value("Selected", cursor)).lineStyle(StrokeStyle(dash: [3, 3])).foregroundStyle(Color.primary)
-                }
-            }
-            .chartXScale(domain: start...end)
-            .chartYScale(domain: -0.05...3.05)
-            .chartYAxis {
-                AxisMarks(position: .leading, values: [0.0, 1.0, 2.0, 3.0]) {
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
-                    AxisValueLabel()
-                }
-            }
+            StressTrace(records: records, start: start, end: end, cursor: cursor)
             .inspectTime($cursor).frame(height: 176)
             .accessibilityIdentifier("stress.trace")
             Text("Recorded span · \(start, format: .dateTime.hour().minute()) – \(end, format: .dateTime.hour().minute())")
