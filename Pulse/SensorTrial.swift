@@ -10,6 +10,8 @@ final class SensorTrial {
     private var since = ContinuousClock.now
     private var controls = DeliveryWindow()
     private var kind: StreamKind?
+    enum Wrist: UInt8 { case right = 1, left = 2 }
+    private var wrist: Wrist?
     private var reply: StreamReply?
     private var uncertain = false
     private var cancelled = false
@@ -55,7 +57,7 @@ final class SensorTrial {
     }
 
     // nil means stop-only recovery. No start is allowed over a pending marker.
-    func begin(_ requested: StreamKind?, at now: ContinuousClock.Instant) {
+    func begin(_ requested: StreamKind?, wrist: Wrist? = nil, at now: ContinuousClock.Instant) {
         guard phase == .idle else { return }
         do {
             if let saved = try Self.pending(in: folder) {
@@ -63,6 +65,8 @@ final class SensorTrial {
                 kind = saved
                 issue(start: false, at: now)
             } else if let requested {
+                guard requested != .ecg || wrist != nil else { return finish("Choose the wrist wearing your MG.") }
+                self.wrist = wrist
                 kind = requested
                 phase = .baseline
                 since = now
@@ -82,9 +86,21 @@ final class SensorTrial {
         phase = start ? .starting : .stopping
         status = start ? "Starting stream…" : "Stopping stream…"
         since = now
-        let sequence: UInt8 = start ? 1 : 2
-        reply = StreamReply(kind: kind, sequence: sequence)
-        send(kind.request(on: start, sequence: sequence))
+        if kind == .ecg {
+            // Live output only. Never request raw flash storage or a history transfer.
+            if start, let wrist { issueECG(123, wrist.rawValue, sequence: 1, at: now) }
+            else { issueECG(124, 1, sequence: 4, at: now) }
+        } else {
+            let sequence: UInt8 = start ? 1 : 2
+            reply = StreamReply(command: kind.rawValue, sequence: sequence)
+            send(kind.request(on: start, sequence: sequence))
+        }
+    }
+
+    private func issueECG(_ command: UInt8, _ argument: UInt8, sequence: UInt8, at now: ContinuousClock.Instant) {
+        since = now
+        reply = StreamReply(command: command, sequence: sequence)
+        send?(StreamKind.packet(command: command, argument: argument, sequence: sequence))
     }
 
     func heart(at now: ContinuousClock.Instant) {
@@ -122,10 +138,35 @@ final class SensorTrial {
         guard !reply.invalid, now >= since, now - since < .seconds(5) else { return fault(at: now) }
         guard reply.written, reply.result != nil else { return }
         self.reply = nil
+        if kind == .ecg, phase == .stopping, reply.sequence == 4, !reply.accepted {
+            // A refused generation stop is not evidence that live output is off.
+            // Close the independent output gate and preserve the recovery marker.
+            uncertain = true
+            return issueECG(139, 0, sequence: 5, at: now)
+        }
         guard reply.accepted else { return fault(at: now) }
+        if kind == .ecg {
+            if phase == .starting {
+                if cancelled && reply.sequence < 3 {
+                    // Generation was never requested. Close only the live gate.
+                    phase = .stopping
+                    status = "Stopping ECG output…"
+                    return issueECG(139, 0, sequence: 5, at: now)
+                }
+                if cancelled { return issue(start: false, at: now) }
+                switch reply.sequence {
+                case 1: return issueECG(139, 1, sequence: 2, at: now)
+                case 2: return issueECG(124, 2, sequence: 3, at: now)
+                default: break
+                }
+            } else if reply.sequence == 4 {
+                return issueECG(139, 0, sequence: 5, at: now)
+            }
+        }
         if phase == .starting {
             phase = .active
-            status = "Listening for sensor readings…"
+            since = now
+            status = kind == .ecg ? "Touch both contacts gently and stay still. Keep Froop open." : "Listening for sensor readings…"
             if cancelled { stop(at: now) }
         } else if uncertain {
             disconnect()

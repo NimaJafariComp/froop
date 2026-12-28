@@ -50,10 +50,30 @@ A convincing offline test would recover a known disconnected interval, verify ti
 | Motion | Signed acceleration and rotation axes | Motion packets were decoded at approximately 100 samples/s in a tested configuration. Axis scale and independent physical calibration remain open. |
 | Optical | Signed optical sample columns | Populated columns were observed at approximately 25 values/s per column in one configuration. Wavelength assignment and physiological scaling remain unverified. |
 | Skin temperature | Candidate temperature fields | Historical fields support experimental Celsius interpretation and Fahrenheit display. Calibration and reference agreement remain unverified. Skin temperature differs from core temperature. |
-| Oxygen | Candidate historical code | Code values are displayed as codes until a saturation mapping is established. No clinical SpO₂ claim. |
-| ECG | Electrical signal candidate | Standalone acquisition and waveform interpretation remain unverified. |
+| Oxygen | Candidate historical code | Experimental overnight estimate from R18 records. The field mapping remains unverified on our MG. |
+| ECG | R16 and R17 decoders | Live capture controls tested in simulation. Voltage and rhythm interpretation remain unverified. |
 | Blood pressure | Estimation research | No validated measurement or calibration model. Do not use for clinical decisions. |
 | Movement counter | Counter changes | Adjacent changes can be summarized with coverage. Counter increments are not established footfalls. |
+
+## ECG and oxygen methods
+
+### ECG · F57
+
+The filtered live path uses R17 records with up to 100 signed samples per packet. The separate R16 decoder reads up to 500 signed 18-bit samples plus status bits from a raw record. These capacities support nominal 100 and 500 Hz interpretations. The band clock and physical voltage scale still need an independent reference.
+
+In the foreground research build, **ECG → Open MG signals → Live ECG** asks for a wrist and explicit confirmation. Froop checks the connection, selects the wrist, enables live output and starts generation once. It requires a matched response and completed write for each step. The trial requests no raw storage or history transfer. Session controls can affect other collectors, so use one collector at a time.
+
+The stop sequence ends generation and closes live output. An unresolved stop can increase battery drain. Froop keeps a local recovery marker until it verifies quiet on a working connection and releases the channels. On interruption, reconnect for stop-only recovery before starting another trial.
+
+The ECG page can plot the last qualifying continuous attempt in unscaled band units. Gaps, clipping, constant traces and incomplete contact attempts can withhold a trace. Individual packets remain separate from continuous recordings. No AFib classification or diagnostic interpretation is performed.
+
+### Overnight oxygen · F50
+
+Froop reads byte 82 in stored R18 records. Within each complete 30-second report, at least five seconds must have a sleep flag and a code from 70 through 100. A report with only code 98 among eligible seconds is ambiguous and excluded. Froop takes the median of the eligible seconds, then averages those medians with one vote per report. The detail screen also shows a stricter diagnostic that always excludes 98 and requires at least 21 usable seconds.
+
+This adapts a [published single-band comparison](https://github.com/LeonardSEO/wearable5.0/blob/f2963c19c5b159f6b6a4b8ebc9b816e30aa1b870/FINDINGS.md) with additional filtering. Agreement with a vendor summary on a different band does not establish accuracy here. The estimate needs saved records. It cannot be inferred from live heart rate alone and does not identify red or infrared wavelengths.
+
+Run `make sensor-check` for synthetic receiver, decoder, quality, interruption and shutdown checks. These tests never communicate with a band.
 
 ## Historical records
 

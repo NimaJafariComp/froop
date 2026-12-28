@@ -7,6 +7,7 @@ extension StreamKind {
         case .optical: "Optical waveforms"
         case .steps: "Step counter"
         case .pulse: "Beat intervals"
+        case .ecg: "Live ECG"
         }
     }
 }
@@ -43,6 +44,7 @@ struct SensorLinkRow: View {
 
 struct SensorView: View {
     let receiver: Receiver
+    @State private var wrist: SensorTrial.Wrist?
     @State private var kind = StreamKind.motion
     @State private var pending: StreamKind?
     @State private var failed = false
@@ -77,6 +79,14 @@ struct SensorView: View {
                         }
                         .frame(minHeight: 44)
                         Text("One minute per signal. Froop also saves wear changes during the check. Keep Froop open until it confirms the stop.")
+                        if kind == .ecg {
+                            Picker("MG wrist", selection: $wrist) {
+                                Text("Choose wrist").tag(nil as SensorTrial.Wrist?)
+                                Text("Left").tag(SensorTrial.Wrist?.some(.left))
+                                Text("Right").tag(SensorTrial.Wrist?.some(.right))
+                            }
+                            Text("Use an ECG clasp. Rest your arms and wait for the contact cue. This saves an experimental trace without a rhythm assessment.")
+                        }
                         Toggle("Save unexpected sensor packet", isOn: $saveAdditional)
                         if saveAdditional {
                             Text("If the band sends a recognized extra packet, Froop saves it here and stops the check. It may include ECG or earlier health data. Froop won’t request history.")
@@ -88,7 +98,7 @@ struct SensorView: View {
                         }
                         Button("Start signal check") { confirm = true }
                             .buttonStyle(.borderedProminent)
-                            .disabled(!receiver.canCheckSensors || !receiver.recorder.recording)
+                            .disabled(!receiver.canCheckSensors || !receiver.recorder.recording || (kind == .ecg && wrist == nil))
                         Divider()
                         Text("Listen without requesting a signal").font(.headline)
                         Text("For up to six minutes, save supported packets the MG sends on its own. Keep Froop open. The band may send none.")
@@ -150,7 +160,7 @@ struct SensorView: View {
         }
         .confirmationDialog("Is Froop the only app using this MG?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Start and save \(kind.title.lowercased())") {
-                receiver.beginSensors(kind, saveAdditional: saveAdditional)
+                receiver.beginSensors(kind, wrist: wrist, saveAdditional: saveAdditional)
                 saveAdditional = false
             }
         } message: {

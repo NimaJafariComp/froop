@@ -1143,6 +1143,7 @@ struct SensorReview: Sendable {
         }
 
         struct ElectricalReports: Sendable {
+            private(set) var reviewSamples: [Int]?
             private(set) var filteredBlock: [Int]?
             private(set) var rawBlock: [Int]?
             private(set) var raw = 0, filtered = 0, flagged = 0, leadPairs = 0
@@ -1167,6 +1168,7 @@ struct SensorReview: Sendable {
                 interruptions += guide.interruptions
                 if let packets = guide.reviewPackets {
                     reviews += 1
+                    if let samples = guide.reviewSamples { reviewSamples = samples.map(Int.init) }
                     reviewBlocks += packets.count
                     afterReview += guide.afterReview
                     continuousAfterReview += guide.continuousAfterReview
@@ -2717,12 +2719,41 @@ extension LiveDatabase {
         let opticalMatch: Bool
         var candidate: Double?
         let sleepCodes: [UInt8]
+        let estimateCodes: [UInt8]
 
-        // A report is one vote even when other reports have fewer eligible seconds.
-        var sleepMedian: Double? {
-            guard sleepCodes.count > 20 else { return nil }
-            let codes = sleepCodes.sorted()
+        private func median(_ values: [UInt8]) -> Double {
+            let codes = values.sorted()
             return (Double(codes[(codes.count - 1) / 2]) + Double(codes[codes.count / 2])) / 2
+        }
+
+        // Retain the stricter code diagnostic separately from the experimental estimate.
+        var sleepMedian: Double? { sleepCodes.count > 20 ? median(sleepCodes) : nil }
+
+        // A window containing only the ambiguous code 98 cannot support an estimate.
+        var estimatedPercent: Double? {
+            guard estimateCodes.count >= 5, !sleepCodes.isEmpty else { return nil }
+            return median(estimateCodes)
+        }
+    }
+
+    // Exploratory R18 mapping. Average window medians so sparse and dense reports
+    // each have one vote. Agreement with the vendor's app is not clinical validation.
+    struct OxygenEstimate: Equatable, Sendable {
+        let reports, seconds: Int
+        let percent: Double
+
+        init?(_ screened: [OxygenReport]) {
+            var total = 0.0, accepted = 0, count = 0
+            for report in screened {
+                guard let median = report.estimatedPercent else { continue }
+                total += median
+                accepted += 1
+                count += report.estimateCodes.count
+            }
+            guard accepted > 0 else { return nil }
+            reports = accepted
+            seconds = count
+            percent = total / Double(accepted)
         }
     }
 
@@ -2761,6 +2792,7 @@ extension LiveDatabase {
         let pulseMinutes, beatMinutes, opticalMinutes, oxygenReports, temperatureMinutes: Int
         var skinCelsius, restingBPM, oxygenCandidate: Double?
         var oxygenComparison: OxygenComparison?
+        var oxygenEstimate: OxygenEstimate?
         var storedRMSSD, storedLowBPM: Double?
         var storedRMSSDMinutes = 0
         var experimentalBreaths: Double?
@@ -2802,6 +2834,7 @@ extension LiveDatabase {
                              restingBPM: overnightMedian(summary.pulse.filter(\.resting).map(\.mean)),
                              oxygenCandidate: codes.isEmpty ? nil : codes[(codes.count - 1) / 2],
                              oxygenComparison: OxygenComparison(summary.oxygen),
+                             oxygenEstimate: OxygenEstimate(summary.oxygen),
                              storedRMSSD: summary.rmssd, storedLowBPM: summary.lowBPM,
                              storedRMSSDMinutes: summary.rmssdMinutes, experimentalBreaths: summary.breathing?.rate,
                              breathBlocks: summary.breathing?.blocks ?? 0)
@@ -2889,14 +2922,12 @@ extension LiveDatabase {
                     let context = runs.overTwentyInContext - runs.dependentOn98 > supported
                     let matched = runs.alignment.covered > covered && runs.alignment.latestOffsetTicks == 0
                     // A match must exist within one transfer, never assembled across copies.
+                    let sleep = rows[(i - 30)..<i].filter { $0.maverickState == .sleep && $0.inBand82 }
                     reports[first.seconds] = OxygenReport(start: Date(timeIntervalSince1970: time),
                         hasContext: context, opticalMatch: matched || reports[first.seconds]?.opticalMatch == true,
                         candidate: runs.latestCandidate,
-                        sleepCodes: rows[(i - 30)..<i].compactMap { sample in
-                            guard sample.maverickState == .sleep, sample.inBand82,
-                                  !sample.ambiguousOxygenCode else { return nil }
-                            return sample.code82
-                        })
+                        sleepCodes: sleep.filter { !$0.ambiguousOxygenCode }.map(\.code82),
+                        estimateCodes: sleep.map(\.code82))
                 }
             }
             if mode == .overview || mode == .averages || mode == .recovery {

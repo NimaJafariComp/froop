@@ -147,7 +147,7 @@ private func verifyArchiveReplay(complete: Bool = true) async throws {
 
 extension Receiver {
     fileprivate func replaySensorLink(wrongHardware: Bool = false, unexpected: Bool = false, recovery: Bool = false, extra: Bool? = nil,
-                                      passive: PassiveEnd? = nil) async throws {
+                                      passive: PassiveEnd? = nil, ecg: Bool = false) async throws {
         let central = CBCentralManager(delegate: self, queue: nil)
         let device = CBPeripheral()
         manager = central
@@ -197,7 +197,8 @@ extension Receiver {
             beginSensorObservation()
             precondition(!sensors.usedConnection && device.writes.isEmpty)
         }
-        if passive != nil { beginSensorObservation() }
+        if ecg { beginSensors(.ecg, wrist: .right) }
+        else if passive != nil { beginSensorObservation() }
         else { beginSensors(recovery ? nil : .steps, saveAdditional: extra == true) }
         #if !PULSE_SENSOR_WINDOW
         precondition(!sensors.running && !sensors.usedConnection && device.writes.isEmpty)
@@ -229,7 +230,7 @@ extension Receiver {
         service.characteristics = passive == nil ? [tx] + channels : channels
         peripheral(device, didDiscoverCharacteristicsFor: service, error: nil)
         func confirm(_ item: CBCharacteristic, enabled: Bool) {
-            precondition(device.lastRequest?.0 == enabled && device.lastRequest?.1 === item)
+            precondition(device.lastRequest?.0 == enabled && device.lastRequest?.1 === item, "Subscription mismatch: \(sensors.status)")
             item.isNotifying = enabled
             peripheral(device, didUpdateNotificationStateFor: item, error: nil)
         }
@@ -450,6 +451,43 @@ extension Receiver {
         }
         precondition(device.writes.isEmpty)
         quiet(from: start)
+        if ecg {
+            func deliver(_ payload: [UInt8], on channel: CBCharacteristic) {
+                var frame = Data(payload)
+                let crc = frame[8...].withUnsafeBytes { UInt32(truncatingIfNeeded: crc32(0, $0.baseAddress, UInt32($0.count))) }
+                frame.append(contentsOf: withUnsafeBytes(of: crc.littleEndian, Array.init))
+                channel.value = frame
+                update(channel)
+            }
+            func ack(_ opcode: UInt8, _ sequence: UInt8) {
+                precondition(device.writes.last?[10] == opcode)
+                peripheral(device, didWriteValueFor: tx, error: nil)
+                deliver([170,1,12,0,1,0,39,17,36,7,opcode,sequence,1,0,0,0], on: channels[0])
+            }
+            ack(123, 1)
+            ack(139, 2)
+            ack(124, 3)
+            var frame = [UInt8](repeating: 0, count: 236)
+            frame.replaceSubrange(0..<12, with: [170,1,232,0,1,0,17,225,43,17,0,1])
+            frame[15] = 51
+            frame[32] = 100
+            frame[34] = 1
+            deliver(frame, on: channels[1])
+            precondition(recorder.hasSensorReceipts)
+            // Maintain the receiver's independent heart-rate freshness control.
+            for second in 18...80 {
+                SensorClock.instant = start + .seconds(second)
+                update(hr)
+            }
+            sensors.tick(at: SensorClock.now)
+            ack(124, 4)
+            ack(139, 5)
+            quiet(from: SensorClock.now + .milliseconds(1700))
+            for item in channels.reversed() { confirm(item, enabled: false) }
+            precondition(sensors.status == "Stream stopped." && device.writes.count == 5)
+            await recorder.finish()?.value
+            return
+        }
         precondition(device.writes == [StreamKind.steps.request(on: true, sequence: 1)])
         let marker = try SensorTrial.pending(in: SensorLink.folder)
         precondition(marker == .steps)
@@ -1240,6 +1278,8 @@ extension Receiver {
         #if PULSE_SENSOR_WINDOW
         for stop in PassiveEnd.allCases { try await Receiver().replaySensorLink(passive: stop) }
         print("Passive MG packet recording and release passed without command writes")
+        try await Receiver().replaySensorLink(ecg: true)
+        print("Synthetic ECG wrist selection, live delivery, saving and two-stage shutdown passed")
         try await Receiver().replaySensorLink(wrongHardware: true)
         try await Receiver().replaySensorLink(unexpected: true)
         try await Receiver().replaySensorLink(recovery: true)

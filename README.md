@@ -89,9 +89,9 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 | Accelerometer | 🟡 Three signed axes at about 100 samples/s | Research motion analysis | Verify axis directions and scale in g |
 | Gyroscope | 🟡 Three signed axes at about 100 samples/s | Research rotation analysis | Verify axis directions, bias and degrees per second |
 | Skin temperature | 🟠 Candidate field in stored records | Experimental °F display when eligible records exist | Confirm the field measures wrist temperature and check calibration |
-| ECG electrodes | 🔴 Candidate packet formats only | No verified standalone waveform | Capture a complete recording and validate timing and amplitude |
+| ECG electrodes | 🟠 Filtered R17 and raw R16 decoders | Research build can request live ECG and review qualifying traces | Verify a complete session on this MG and calibrate timing and amplitude |
 
-🟡 Live raw samples decoded · 🟠 Candidate interpretation · 🔴 Standalone signal unverified
+🟡 Live raw samples decoded · 🟠 Experimental field or acquisition path
 
 **Which readings are separate?** Heart rate and optional beat intervals arrive as processed reports. Steps come from a counter. HRV, breathing, sleep and recovery are calculated. We have no verified direct blood-pressure channel or calibrated oxygen percentage. GPS comes from the phone.
 
@@ -108,12 +108,18 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 | Optical | Approximately 25 values/s per active column | Wavelengths and gain unresolved |
 | Movement | Counter changes and experimental activity suggestions | A counter increment may differ from a footfall |
 | Skin temperature | Candidate field in hundredths of °C, displayed in °F | Wrist calibration unverified |
-| Blood oxygen | Experimental overnight code summaries | A code of 96 cannot establish 96% SpO₂ |
-| ECG | Candidate electrical packet analysis | Standalone recording and waveform validation remain open |
+| Blood oxygen | Experimental estimate from saved 30-second sleep windows | A single code is insufficient. The mapping is unverified on this MG |
+| ECG | Research-only recording controls and continuous trace review | Synthetic tests only for the new workflow. No rhythm classification |
 | Blood pressure | Cuff calibration research and eligibility logic | No validated pressure output |
 | Stored history | Replay, conflict checks, charts and coverage | Automatic retrieval after disconnection remains unverified |
 
 [24 sensor and input domains](research/sensor-map.csv) · [Decoder notes](research/README.md) · [Research inventory](research/feature-map.csv) · [Source catalogue](research/references.csv)
+
+### ECG and overnight oxygen
+
+On the ECG page, Froop can review saved electrical signals. Only the opt-in research build offers live capture. The normal build sends no ECG commands. Health Monitor shows an **experimental oxygen estimate** only when qualifying overnight band reports are available. Neither feature provides a clinical result.
+
+[How Froop screens signals and handles missing data](research/README.md#ecg-and-oxygen-methods)
 
 ## Accuracy
 

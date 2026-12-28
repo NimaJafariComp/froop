@@ -21,7 +21,24 @@ struct ElectricalStatus {
     // B96. Field names follow the public layout. No assumed rate units or HRV interpretation.
     let averageCode, liveCode: UInt8
     let variabilityWord: UInt16?
+    // Byte 22 carries the same transitions on raw and filtered reports.
+    // Presence alone cannot establish good electrode contact.
+    var enteredRunning: Bool { transition & 1 != 0 }
+    var transitionedToResult: Bool { transition & 4 != 0 }
+    var presenceReported: Bool { transition & 8 != 0 }
+
     let sampleFlags: [UInt8]
+    // R16 bits 6 and 7 are independent. A slower lead-state flag can span
+    // multiple slots. Count marked samples, not individual contact events.
+    var sampleFlagCounts: (perSample: Int, leadState: Int, reserved: Int) {
+        var counts = (perSample: 0, leadState: 0, reserved: 0)
+        for flags in sampleFlags {
+            if flags & 0x40 != 0 { counts.perSample += 1 }
+            if flags & 0x80 != 0 { counts.leadState += 1 }
+            if flags & 0x3c != 0 { counts.reserved += 1 }
+        }
+        return counts
+    }
     let leadI, leadQ: [UInt16]
     // 50.41.1.0 lead diagnostics. Preserve both bit patterns alongside the signed interpretation.
     var maverickLeadIQ: [SIMD2<Int16>] {
@@ -90,6 +107,9 @@ struct ElectricalTrace {
         case storedRaw, liveRaw, liveFiltered, storedFiltered
         var stored: Bool { self == .storedRaw || self == .storedFiltered }
         var filtered: Bool { self == .liveFiltered || self == .storedFiltered }
+        // Nominal timing from community recordings. Never assign it to a
+        // short frame or infer a voltage scale from the sample rate.
+        var nominalSamplesPerSecond: Int { filtered ? 100 : 500 }
     }
     let source: Source
     private var previous: (index: UInt32, second: UInt32)?
@@ -159,7 +179,7 @@ struct ElectricalTrace {
         let packet = Packet(index: index, seconds: seconds,
                             fraction: UInt16(frame[19]) | UInt16(frame[20]) << 8,
                             samples: values, status: status)
-        let count = source.filtered ? 100 : 500
+        let count = source.nominalSamplesPerSecond
         if let prior, let last = segments.last?.last, last.index == prior.index,
            index - prior.index == 1, seconds - prior.second == 1,
            last.fraction == packet.fraction, last.samples.count == count, values.count == count,
@@ -217,6 +237,18 @@ struct ElectricalGuide {
     private(set) var androidResultBranch = false
     // B340. Only the successful contact attempt goes to review. Preserve the source trace.
     private(set) var reviewPackets: [ElectricalTrace.Packet]?
+
+    // Only the uninterrupted attempt up to its terminal report. Keep all
+    // original codes, including zeros. Do not stitch or rescale rejected data.
+    var reviewSamples: [Int32]? {
+        guard let reviewPackets, reviewPackets.allSatisfy({
+            $0.status.presenceReported && $0.status.flags == 0 &&
+            !$0.samples.contains(Int32(Int16.min)) && !$0.samples.contains(Int32(Int16.max))
+        }) else { return nil }
+        let samples = reviewPackets.flatMap(\.samples)
+        guard let first = samples.first, samples.contains(where: { $0 != first }) else { return nil }
+        return samples
+    }
 
     // B407. A result ends the review waveform only. Count subsequent live packets
     // even across gaps, but never bridge a gap to claim continuous delivery.

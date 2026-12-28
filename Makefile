@@ -14,6 +14,8 @@ sensor-receiver:
 	python3 tests/receiver_timing.py $(SWIFTC) scripts/HeartRate.swift Pulse/IntervalQuality.swift $(ARCHIVE) Pulse/LiveRecorder.swift $(SENSORS) firmware/bench/WearEvents.swift Pulse/SensorTrial.swift Pulse/SensorReview.swift
 
 sensor-check: sensor-receiver
+	$(SWIFTC) scripts/NotificationAudit.swift firmware/bench/ElectricalStatus.swift firmware/tests/ElectricalCheck.swift -o .build/electrical-check
+	.build/electrical-check
 	$(SWIFTC) $(SESSION) $(ARCHIVE) $(SENSORS) firmware/bench/WearEvents.swift Pulse/SensorReview.swift tests/SensorReviewCheck.swift -o .build/sensor-review-check
 	.build/sensor-review-check
 	$(SWIFTC) scripts/HeartRate.swift $(SENSORS) Pulse/SensorTrial.swift tests/SensorTrialCheck.swift -o .build/sensor-trial-check

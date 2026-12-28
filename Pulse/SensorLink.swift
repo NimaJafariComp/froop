@@ -22,7 +22,7 @@ final class SensorLink {
     private var control: CBCharacteristic?
     private var requests = ProbeRequests<CBCharacteristic>()
     private var buffers = [UInt8: StreamFrames]()
-    enum Request: Equatable { case stream(StreamKind), recovery, observation }
+    enum Request: Equatable { case stream(StreamKind, SensorTrial.Wrist?), recovery, observation }
     private var requested: Request = .recovery
     private var saveAdditional = false
     private var firstPacket = true
@@ -148,7 +148,7 @@ final class SensorLink {
                 trial.beginObservation(at: .now)
             } else {
                 trial.send = { [weak self] data in self?.write(data) }
-                if case let .stream(kind) = requested { trial.begin(kind, at: .now) }
+                if case let .stream(kind, wrist) = requested { trial.begin(kind, wrist: wrist, at: .now) }
                 else { trial.begin(nil, at: .now) }
             }
             status = trial.status
@@ -164,8 +164,17 @@ final class SensorLink {
         device.writeValue(data, for: control, type: .withResponse)
     }
 
+    private func checkECGConsent(at now: ContinuousClock.Instant) {
+        guard case .stream(.ecg, _) = requested else { return }
+        if UIApplication.shared.applicationState != .active ||
+            !UIApplication.shared.isProtectedDataAvailable || recorder?.recording != true {
+            trial?.stop(at: now)
+        }
+    }
+
     func wrote(_ item: CBCharacteristic, error: Error?) {
         guard verified != nil, item === control, let trial else { return end() }
+        checkECGConsent(at: .now)
         trial.wrote(success: error == nil, at: .now)
     }
 
@@ -200,6 +209,7 @@ final class SensorLink {
             trial.tick(at: now)
             guard trial.collecting else { return }
         }
+        checkECGConsent(at: now)
         guard index < requests.enabled else { return end() }
         let route = UInt8(index + 3)
         var parser = buffers[route] ?? StreamFrames()
@@ -234,12 +244,19 @@ final class SensorLink {
             }
             // Preserve only the triggering packet during an opted-in active trial.
             // The state machine must still stop on unexpected traffic.
+            if case .stream(.ecg, _) = requested, StreamKind.ecg.matchesReport(frame) {
+                trial.frame(frame, route: route, at: now)
+                guard trial.collecting else { return }
+                guard SensorReview.AdditionalRecord(frame) != nil else { return reject(route, at: now) }
+                save(Data(frame), route: route, at: now)
+                return
+            }
             if saveAdditional, trial.collecting, SensorReview.AdditionalRecord(frame) != nil {
                 save(Data(frame), route: route, at: now)
             }
             trial.frame(frame, route: route, at: now)
             let wear = frame[8] == 48 && [9, 10].contains(frame[10])
-            guard trial.collecting, case let .stream(kind) = requested, kind.matchesReport(frame) || wear else { return }
+            guard trial.collecting, case let .stream(kind, _) = requested, kind.matchesReport(frame) || wear else { return }
             if SensorReview.accepts(frame, revision: "50.44.1.0") {
                 save(Data(frame), route: route, at: now)
             } else { reject(route, at: now) }
@@ -308,6 +325,7 @@ final class SensorLink {
             return
         }
         if !foreground || stopObservation { trial.stop(at: now) }
+        if case .stream(.ecg, _) = requested, recorder?.recording != true { trial.stop(at: now) }
         trial.tick(at: now, clear: !buffers.values.contains(where: \.partial))
         status = trial.status
         if trial.isFinished { end() }

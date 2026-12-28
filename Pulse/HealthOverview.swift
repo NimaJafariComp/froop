@@ -528,8 +528,8 @@ struct Vital: Hashable {
               reason: "Wear your band overnight to collect a longer stretch of beat timing."),
         Vital(feature: .bloodOxygen, name: "Blood oxygen", symbol: "drop.fill", tint: Palette.activity, unit: "%",
               requirement: "No overnight reading",
-              needs: "Clear red and infrared light readings from your band during sleep.",
-              reason: "Froop can’t measure your blood oxygen yet."),
+              needs: "Saved overnight band reports with enough usable readings.",
+              reason: "No qualifying report for this night. Oxygen estimates are experimental."),
         Vital(feature: .skinTemperature, name: "Skin temperature", symbol: "thermometer.medium", tint: Palette.stress, unit: "°F",
               requirement: "No overnight reading",
               needs: "Several nights of readings with the band in the same place on your wrist.",
@@ -568,6 +568,11 @@ private extension Vital {
             detail = "The middle of your steady five-minute heart rate averages while the band indicated sleep."
         case .bloodOxygen:
             guard let band, band.oxygenReports > 0 else { return nil }
+            if let estimate = band.oxygenEstimate {
+                return Estimate(value: estimate.percent.formatted(.number.precision(.fractionLength(1))), unit: "%",
+                                source: "Experimental · Unverified",
+                                explanation: "Based on \(estimate.seconds) seconds in \(estimate.reports) qualifying windows. The band field is unconfirmed. Don’t use this estimate for medical decisions.")
+            }
             let count = band.oxygenComparison?.reports ?? 0
             return Estimate(value: count.formatted(), unit: count == 1 ? "report" : "reports",
                             source: "SpO₂ unavailable",
@@ -972,7 +977,7 @@ private struct HealthGroupView: View {
     @ViewBuilder private var requirements: some View {
         switch group {
         case .heart:
-            item("ECG", "Recording unavailable", "Froop can show your heart rate, but it can’t record an ECG yet.")
+            item("ECG", "Experimental", "Review saved signals on the ECG page. Live recording requires a research build.")
             item("AFib screening", "Screening unavailable", "Froop can’t screen for AFib. You won’t see a rhythm result here.")
             item("Irregular rhythm notifications", "Monitoring unavailable", "Froop isn’t monitoring for irregular rhythms. Having no alerts doesn’t tell you whether your rhythm is regular.")
             item("Blood pressure", "No estimate yet", "Froop can’t estimate your blood pressure yet. Your heart rate alone isn’t enough.")

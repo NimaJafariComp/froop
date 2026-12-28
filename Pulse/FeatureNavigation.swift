@@ -92,7 +92,7 @@ struct RecordedBandInputs: View {
                         StoredOxygenView(database: receiver.recorder.database, interval: interval,
                                          revision: receiver.archiveRevision)
                     }
-                    if feature.packetWindow != nil, showDiagnostics || feature == .restingHeartRate {
+                    if feature.packetWindow != nil, showDiagnostics || feature == .restingHeartRate || feature == .ecg {
                         RecordedSensorInputs(database: receiver.recorder.database, interval: interval, feature: feature)
                             .id(interval)
                     }
@@ -233,8 +233,18 @@ private struct StoredOxygenView: View {
                 if reports.isEmpty {
                     Text("No complete 30-second reports were saved for this night.")
                 } else {
+                    if let estimate = LiveDatabase.OxygenEstimate(reports) {
+                        Label("Experimental oxygen estimate", systemImage: "drop")
+                            .foregroundStyle(.primary)
+                        PrecisionValue(value: estimate.percent.formatted(.number.precision(.fractionLength(1))), unit: "%", size: 34)
+                        Text("Based on \(estimate.seconds) seconds across \(estimate.reports) qualifying 30-second windows. Each window contributes its middle value.")
+                        Text("This estimate comes from an unconfirmed band field. Don’t use it for medical decisions.")
+                        Text("Each window needs at least five sleep readings between 70 and 100. A window containing only code 98 is ambiguous and is skipped.")
+                    } else {
+                        Text("No qualifying oxygen estimate for this night.")
+                    }
                     if let comparison = LiveDatabase.OxygenComparison(reports) {
-                        Text("Average band code · \(comparison.reportMean, specifier: "%.1f")")
+                        Text("Stricter code check · \(comparison.reportMean, specifier: "%.1f")")
                             .font(.subheadline.bold()).foregroundStyle(.primary)
                         Text("These codes are experimental. They can’t tell you whether your oxygen level is normal.")
                         let codes = reports.compactMap(\.sleepMedian)
@@ -264,9 +274,9 @@ private struct StoredOxygenView: View {
                             Text("The second method gives more weight to reports with more usable readings. Both use \(comparison.seconds) readings from \(comparison.reports) reports.")
                         }.foregroundStyle(.primary)
                     } else {
-                        Text("No report had enough usable readings while the band indicated sleep.")
+                        Text("No report passed the stricter code check.")
                     }
-                    Text("We need at least 21 usable seconds per report. We skip code 98 because it can also mean a failed reading.")
+                    Text("The separate code check requires 21 usable seconds per report and always skips code 98.")
                     DisclosureGroup("Recording details") {
                         let paired = reports.filter(\.opticalMatch).count
                         let supported = reports.filter { $0.sleepMedian != nil && $0.opticalMatch }.count
@@ -598,14 +608,17 @@ private struct RecordedSensorInputs: View {
     @ViewBuilder private func electricalReports(_ label: String, _ reports: SensorReview.Window.ElectricalReports) -> some View {
         if reports.raw + reports.filtered > 0 {
             Text(label).font(.subheadline.bold())
-            if let codes = reports.filteredBlock {
+            if let samples = reports.reviewSamples {
+                SignalTrace(name: "Last qualifying ECG · uncalibrated", values: samples, tint: Palette.pulse)
+                Text("One uninterrupted contact attempt. Values are band codes, without a voltage scale or rhythm assessment.")
+            } else if let codes = reports.filteredBlock {
                 SignalTrace(name: "Filtered · one packet", values: codes, tint: Palette.pulse)
             }
             if let codes = reports.rawBlock {
                 SignalTrace(name: "Raw · one packet", values: codes, tint: Palette.pulse)
             }
             if reports.filteredBlock != nil || reports.rawBlock != nil {
-                Text("Experimental signal codes in sample order. Each plot shows a separate packet, without voltage calibration or rhythm interpretation.")
+                Text("Experimental signal codes in sample order. Single packets can’t establish a rhythm or a voltage scale.")
             }
             if reports.raw > 0 {
                 LabeledContent("Raw codes", value: String(reports.raw))

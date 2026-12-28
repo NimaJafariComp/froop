@@ -80,8 +80,8 @@ final class Receiver: NSObject, @preconcurrency CBCentralManagerDelegate, @preco
         return true
     }
 
-    func beginSensors(_ kind: StreamKind?, saveAdditional: Bool = false) {
-        beginSensorRequest(kind.map(SensorLink.Request.stream) ?? .recovery, saveAdditional: saveAdditional)
+    func beginSensors(_ kind: StreamKind?, wrist: SensorTrial.Wrist? = nil, saveAdditional: Bool = false) {
+        beginSensorRequest(kind.map { .stream($0, wrist) } ?? .recovery, saveAdditional: saveAdditional)
     }
 
     func beginSensorObservation() {

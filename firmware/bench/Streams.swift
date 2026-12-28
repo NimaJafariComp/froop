@@ -3,7 +3,7 @@ import zlib
 
 // Temporary live delivery only. Steps use a separate 50.44 trial and wire format.
 enum StreamKind: UInt8, CaseIterable {
-    case motion = 106, optical = 108, steps = 160, pulse = 3
+    case motion = 106, optical = 108, steps = 160, pulse = 3, ecg = 139
 
     // B115. Keep the original marker format for B12. Tag 50.44 recovery locally.
     static func marker(_ streams: Set<Self>, updated: Bool) -> Data {
@@ -14,7 +14,7 @@ enum StreamKind: UInt8, CaseIterable {
         let codes = data.dropFirst(updated ? 1 : 0)
         guard (!updated || data.first == 44), (1...2).contains(codes.count) else { return nil }
         let streams = Set(codes.compactMap(Self.init(rawValue:)))
-        if !streams.isDisjoint(with: [.steps, .pulse]) && (!updated || codes.count != 1) { return nil }
+        if !streams.isDisjoint(with: [.steps, .pulse, .ecg]) && (!updated || codes.count != 1) { return nil }
         return streams.count == codes.count ? streams : nil
     }
 
@@ -22,6 +22,7 @@ enum StreamKind: UInt8, CaseIterable {
     func matchesReport(_ frame: ArraySlice<UInt8>) -> Bool {
         guard frame.startIndex == 0, frame.count >= 10 else { return false }
         switch self {
+        case .ecg: return frame[8] == 43 && frame[9] == 17
         case .pulse: return frame[8] == 40
         case .steps: return frame[8] == 41
         case .optical: return frame[8] == 43 && frame[9] == 20
@@ -30,17 +31,21 @@ enum StreamKind: UInt8, CaseIterable {
     }
 
     func request(on: Bool, sequence: UInt8) -> Data {
-        let compact = self == .steps || self == .pulse
+        Self.packet(command: rawValue, argument: on ? 1 : 0, sequence: sequence)
+    }
+
+    static func packet(command: UInt8, argument: UInt8, sequence: UInt8) -> Data {
+        let compact = command == Self.steps.rawValue || command == Self.pulse.rawValue
         let header: [UInt8] = compact ? [170, 1, 8, 0, 0, 1, 230, 113] : [170, 1, 12, 0, 0, 1, 231, 65]
-        let payload: [UInt8] = compact ? [on ? 1 : 0] : [1, on ? 1 : 0, 0, 0, 0]
-        let body = [35, sequence, rawValue] + payload
+        let payload: [UInt8] = compact ? [argument] : [1, argument, 0, 0, 0]
+        let body = [35, sequence, command] + payload
         let checksum = body.withUnsafeBufferPointer { UInt32(truncatingIfNeeded: crc32(0, $0.baseAddress, UInt32($0.count))) }
         return Data(header + body + withUnsafeBytes(of: checksum.littleEndian, Array.init))
     }
 }
 
 struct StreamReply {
-    let kind: StreamKind
+    let command: UInt8
     let sequence: UInt8
     var written = false
     private(set) var result: UInt8?
@@ -48,7 +53,7 @@ struct StreamReply {
 
     mutating func receive(_ frame: ArraySlice<UInt8>) {
         guard frame.startIndex == 0, frame.count >= 20, frame.count.isMultiple(of: 4),
-              frame[8] == 36, frame[10] == kind.rawValue, frame[11] == sequence,
+              frame[8] == 36, frame[10] == command, frame[11] == sequence,
               result == nil, frame[12] <= 3 else { invalid = true; return }
         if frame[12] != 2 { result = frame[12] }
     }
@@ -781,7 +786,7 @@ struct DeliveryWindow {
     }
 
     func deliveryMatches(_ expected: Set<StreamKind>) -> Bool {
-        guard other == 0 else { return false }
+        guard other == 0, !expected.contains(.ecg) else { return false }
         if expected.contains(.pulse) {
             return expected == [.pulse] && pulses >= 15 && steps.reports == 0 &&
                 motion.total == 0 && optical.total == 0

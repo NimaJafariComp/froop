@@ -1195,6 +1195,7 @@ struct StressReview: View {
 // MARK: - Heart checks
 
 private struct TracingReview: View {
+    @Environment(Receiver.self) private var receiver: Receiver?
     let context: FeatureContext
     let data: HealthFeatureInputs
     let screening: Bool
@@ -1206,7 +1207,14 @@ private struct TracingReview: View {
     var body: some View {
         let records = data.tracings.filter { $0.date < healthDay(context.day, offset: 1) }.sorted { $0.date > $1.date }
         FeaturePage(screening ? "AFib screening" : "ECG", context: context) {
-            if records.isEmpty && !screening {
+            if !screening, !context.sample, SensorLink.windowReleased, let receiver {
+                NavigationLink {
+                    SensorView(receiver: receiver)
+                } label: {
+                    Label("Open MG signals for live ECG", systemImage: "waveform.path.ecg")
+                }
+                note("Select Live ECG and choose your wrist. Keep Froop open through the stop check. This research recording doesn’t include rhythm screening.")
+            } else if records.isEmpty && !screening {
                 MeasurementGuide(kind: .ecg)
             } else {
                 DisclosureGroup("How to record a 30-second ECG", isExpanded: $reviewSetup) {
@@ -1244,8 +1252,8 @@ private struct TracingReview: View {
                     note("Contact or signal quality was insufficient. There’s no tracing or rhythm interpretation to review.")
                 }
             } else {
-                Text(screening ? "No eligible ECG" : "No electrical recordings").font(.title3.bold())
-                note("A screening result belongs to a specific recording. Recording and report access are unavailable.")
+                Text(screening ? "No eligible ECG" : "No calibrated ECG report").font(.title3.bold())
+                note("A saved experimental signal can’t provide a rhythm diagnosis.")
             }
         }
     }

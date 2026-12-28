@@ -10,9 +10,9 @@ PPG,Optical waveform,Experimental,Multiple signed optical columns have been obse
 MOTION,Acceleration,Experimental,Candidate signed three axis data has been observed at about 100 samples per second in short windows.,"Calibrate axes, scale, bias and clock against an independent reference."
 GYRO,Angular velocity,Experimental,A second candidate three axis group has been observed alongside motion.,"Confirm axis mapping, units, rate and drift independently."
 TEMP,Skin temperature,Candidate,Saved temperature fields can be screened and converted for display.,"Verify sensor placement, units, thermal lag and accuracy."
-SPO2,Oxygen saturation,Unverified,A recurring code in saved records is not a validated oxygen percentage.,Establish calibration and compare against a reference oximeter.
+SPO2,Oxygen saturation,Experimental,Screened R18 window medians provide an unverified overnight estimate.,Establish calibration and compare against a reference oximeter.
 REDIR,Red and infrared optics,Unverified,Optical slot identity does not establish wavelength.,Identify spectral channels and timing before calculating saturation.
-ECG,Electrical waveform,Unverified,A spot ECG workflow does not establish access to a raw waveform.,Verify authorized acquisition and clinical performance separately.
+ECG,Electrical waveform,Experimental,R16 and R17 decoders with simulated live control and continuous trace review.,Verify authorized acquisition and clinical performance separately.
 RESP,Respiration,Experimental,Beat timing can support an experimental breathing estimate under quality gates.,Check against a respiratory reference and report coverage.
 STEPS,Steps,Experimental,Counter changes and motion are not yet qualified as individual footfalls.,Compare counted walks and seated controls; check resets.
 HRV,Heart rate variability,Experimental,Screened beat intervals support an experimental variability calculation.,"Verify units, time alignment, artifacts and agreement with ECG."

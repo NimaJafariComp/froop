@@ -50,6 +50,67 @@ struct SensorTrialCheck {
         return trial
     }
 
+    private static func checkECG() throws {
+        let start = origin + .milliseconds(17300)
+        func acknowledge(_ trial: SensorTrial, _ command: UInt8, _ argument: UInt8, _ sequence: UInt8,
+                         at time: ContinuousClock.Instant) {
+            let request = writes.last!
+            precondition(request.count == 20 && Array(request[8...15]) == [35, sequence, command, 1, argument, 0, 0, 0])
+            var ack = response(.ecg, sequence)
+            ack[10] = command
+            trial.frame(ack, route: 3, at: time)
+            trial.wrote(success: true, at: time)
+        }
+        precondition(make(.ecg).isFinished && writes.isEmpty)
+        for side in [SensorTrial.Wrist.right, .left] {
+            writes = []
+            let trial = SensorTrial(folder: folder)
+            trial.send = { writes.append($0) }
+            trial.begin(.ecg, wrist: side, at: origin)
+            quiet(trial, from: origin)
+            try expect(.ecg)
+            acknowledge(trial, 123, side == .right ? 1 : 2, 1, at: start)
+            acknowledge(trial, 139, 1, 2, at: start)
+            precondition(!trial.collecting)
+            acknowledge(trial, 124, 2, 3, at: start)
+            precondition(trial.collecting && writes.count == 3)
+            let end = start + .seconds(62)
+            trial.tick(at: end)
+            acknowledge(trial, 124, 1, 4, at: end)
+            acknowledge(trial, 139, 0, 5, at: end)
+            precondition(writes.count == 5 && !trial.collecting)
+            quiet(trial, from: end + .milliseconds(1700))
+            precondition(trial.canRelease)
+            trial.released(at: end + .seconds(20))
+            try expect(nil)
+        }
+        let interrupted = SensorTrial(folder: folder)
+        interrupted.send = { writes.append($0) }
+        interrupted.begin(.ecg, wrist: .left, at: origin)
+        quiet(interrupted, from: origin)
+        acknowledge(interrupted, 123, 2, 1, at: start)
+        interrupted.stop(at: start)
+        acknowledge(interrupted, 139, 1, 2, at: start)
+        precondition(writes.last![10] == 139 && writes.last![12] == 0)
+        interrupted.disconnect()
+        try expect(.ecg)
+        let refused = make(nil)
+        var denial = response(.ecg, 4, result: 3)
+        denial[10] = 124
+        refused.wrote(success: true, at: origin)
+        refused.frame(denial, route: 3, at: origin)
+        acknowledge(refused, 139, 0, 5, at: origin)
+        precondition(refused.isFinished && !refused.canRelease)
+        try expect(.ecg)
+        let cleanup = make(nil)
+        acknowledge(cleanup, 124, 1, 4, at: origin)
+        acknowledge(cleanup, 139, 0, 5, at: origin)
+        precondition(writes.count == 2)
+        quiet(cleanup, from: origin + .milliseconds(1700))
+        cleanup.released(at: origin + .seconds(20))
+        try expect(nil)
+    }
+
     static func main() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         precondition(make(nil).isFinished && writes.isEmpty)
@@ -67,7 +128,8 @@ struct SensorTrialCheck {
         try expect(nil)
 
         let start = origin + .milliseconds(17300)
-        for kind in StreamKind.allCases {
+        try checkECG()
+        for kind in StreamKind.allCases where kind != .ecg {
             let test = make(kind)
             quiet(test, from: origin)
             try expect(kind)

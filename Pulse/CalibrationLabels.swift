@@ -84,9 +84,9 @@ extension CalibrationTimeline.Feature {
         case .skinTemperature:
             .init(.overnight, .wristTemperature, "Froop can’t yet confirm your skin temperature or whether your band stayed in contact overnight.")
         case .bloodOxygen:
-            .init(.overnight, .redAndInfrared, "Froop can’t yet estimate your overnight blood oxygen from the light readings on your band.")
+            .init(.overnight, .redAndInfrared, "Overnight estimates use an experimental band field. The red and infrared channels are still unconfirmed.")
         case .ecg:
-            .init(.onDemand, .electrodes, "You can practice holding the electrodes for 30 seconds. Froop can’t check your contact or record an ECG yet.")
+            .init(.onDemand, .electrodes, "Live recording requires a research build. Experimental signals do not provide a rhythm assessment.")
         case .afib:
             .init(.afterRecording, .tracing, "AFib screening requires a clear ECG. Froop can’t screen for AFib.")
         case .rhythm:
