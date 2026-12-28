@@ -78,6 +78,9 @@ struct HomeView: View {
                                     daytime = summary.map { (window, revision, maximum, $0) }
                                 }
                                 .id([revision, zoneRevision, maximum ?? 0])
+                            if offset == 0, showInputs {
+                                CoachTodayCard { coach = true }
+                            }
                         } else if layout != nil {
                             Button { customizing = true } label: {
                                 Label("Metrics hidden on Today", systemImage: "eye.slash")
@@ -169,10 +172,7 @@ struct HomeView: View {
                     .pulseDetail("calibration", in: scores, reduceMotion: reduceMotion)
             }
             .sheet(isPresented: $coach) {
-                CoachView { destination in
-                    coach = false
-                    tab = destination
-                }
+                CoachView()
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)

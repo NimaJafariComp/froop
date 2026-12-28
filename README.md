@@ -39,6 +39,21 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 - **Health** keeps iPhone recordings and band history distinguishable. Select a day to inspect individual 15-minute ranges.
 - **More** holds device controls, the journal and setup. Some workflows remain previews.
 
+## Froop Coach
+
+Tap **Froop Coach** on Today or in More. Use **Preview summary on this iPhone** to see a local snapshot before signing in. Choose **Continue with ChatGPT** to connect an [eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source). Requests use your plan allowance or available credits. Froop has no API-key fallback.
+
+| Ask Coach | What it uses |
+| --- | --- |
+| Get today’s briefing | Seven days of available summaries, recording gaps and personal baselines |
+| Ask a follow-up | Your question, recent conversation and a fresh reading summary |
+| Compare an earlier week | Choose 1, 7 or 28 days and an end date in ChatGPT & data sharing |
+| Brief me whenever Froop opens | Optional. Sends a new seven-day summary on each foreground opening. Turn it off to ask manually |
+
+Froop prepares summaries on the phone. When you send a question or request a briefing, OpenAI receives the selected summary and any coaching preference. Chat also includes recent messages. Standard habit answers require a separate opt-in. Raw signals, routes, device identifiers, imported workouts and journal free text are excluded from the automatic summary. Anything you type in chat goes to OpenAI.
+
+Froop keeps chat and briefings in memory. Sign-in credentials stay in the iPhone Keychain. The client requests un-stored responses with `store: false`. This does not imply zero retention by the service. [Manage ChatGPT usage](https://chatgpt.com/settings/usage) or sign out in Coach. Coach is read-only, does not control your band and cannot diagnose medical conditions.
+
 ## Run Froop
 
 Use a Mac with Xcode, an installed iOS simulator runtime, Python 3 and the Xcode command-line tools. The app targets iOS 17 and later. The project and scheme retain their original internal name, **Pulse**.
@@ -160,6 +175,8 @@ flowchart LR
     F --> G[Personal baselines]
     F --> H[SwiftUI charts]
     G --> H
+    G --> I[Local Coach summary]
+    I -->|Opt-in| J[ChatGPT plan]
 ```
 
 | Area | Start here |
@@ -176,6 +193,7 @@ Core analysis runs locally. Optional exports and partner integrations require se
 
 ```sh
 make check                              # App logic, replay and inert receiver
+make coach-check                        # Offline sign-in, loopback and response fixtures
 make -C firmware check-features check-export
 make -C lab check                       # Synthetic signal path, no watch needed
 make iphone                             # Unsigned iOS build

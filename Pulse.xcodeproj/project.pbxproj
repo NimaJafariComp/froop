@@ -51,6 +51,11 @@
 		B10000000000000000000043 /* BehaviorJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000043 /* BehaviorJournal.swift */; };
 		B10000000000000000000044 /* BehaviorJournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000044 /* BehaviorJournalView.swift */; };
 		B10000000000000000000045 /* LifeNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000045 /* LifeNavigation.swift */; };
+		B49000000000000000000004 /* CoachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000004 /* CoachView.swift */; };
+		B49000000000000000000003 /* CoachTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000003 /* CoachTransport.swift */; };
+		B49000000000000000000002 /* CoachContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000002 /* CoachContext.swift */; };
+		B49000000000000000000001 /* CoachCallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000001 /* CoachCallback.swift */; };
+		B49000000000000000000000 /* CoachAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49000000000000000000000 /* CoachAccount.swift */; };
 		B10000000000000000000046 /* LifeCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000046 /* LifeCharts.swift */; };
 		B10000000000000000000047 /* MetricView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000047 /* MetricView.swift */; };
 		B10000000000000000000048 /* CalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000048 /* CalibrationView.swift */; };
@@ -132,6 +137,11 @@
 		F10000000000000000000043 /* BehaviorJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BehaviorJournal.swift; sourceTree = "<group>"; };
 		F10000000000000000000044 /* BehaviorJournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BehaviorJournalView.swift; sourceTree = "<group>"; };
 		F10000000000000000000045 /* LifeNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeNavigation.swift; sourceTree = "<group>"; };
+		F49000000000000000000004 /* CoachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachView.swift; sourceTree = "<group>"; };
+		F49000000000000000000003 /* CoachTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachTransport.swift; sourceTree = "<group>"; };
+		F49000000000000000000002 /* CoachContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachContext.swift; sourceTree = "<group>"; };
+		F49000000000000000000001 /* CoachCallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachCallback.swift; sourceTree = "<group>"; };
+		F49000000000000000000000 /* CoachAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachAccount.swift; sourceTree = "<group>"; };
 		F10000000000000000000046 /* LifeCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCharts.swift; sourceTree = "<group>"; };
 		F10000000000000000000047 /* MetricView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricView.swift; sourceTree = "<group>"; };
 		F10000000000000000000048 /* CalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationView.swift; sourceTree = "<group>"; };
@@ -258,6 +268,11 @@
 				F10000000000000000000043 /* BehaviorJournal.swift */,
 				F10000000000000000000044 /* BehaviorJournalView.swift */,
 				F10000000000000000000045 /* LifeNavigation.swift */,
+				F49000000000000000000004 /* CoachView.swift */,
+				F49000000000000000000003 /* CoachTransport.swift */,
+				F49000000000000000000002 /* CoachContext.swift */,
+				F49000000000000000000001 /* CoachCallback.swift */,
+				F49000000000000000000000 /* CoachAccount.swift */,
 				F10000000000000000000046 /* LifeCharts.swift */,
 				F10000000000000000000047 /* MetricView.swift */,
 				F10000000000000000000048 /* CalibrationView.swift */,
@@ -381,6 +396,11 @@
 				B10000000000000000000043 /* BehaviorJournal.swift in Sources */,
 				B10000000000000000000044 /* BehaviorJournalView.swift in Sources */,
 				B10000000000000000000045 /* LifeNavigation.swift in Sources */,
+				B49000000000000000000004 /* CoachView.swift in Sources */,
+				B49000000000000000000003 /* CoachTransport.swift in Sources */,
+				B49000000000000000000002 /* CoachContext.swift in Sources */,
+				B49000000000000000000001 /* CoachCallback.swift in Sources */,
+				B49000000000000000000000 /* CoachAccount.swift in Sources */,
 				B10000000000000000000046 /* LifeCharts.swift in Sources */,
 				B10000000000000000000047 /* MetricView.swift in Sources */,
 				B10000000000000000000048 /* CalibrationView.swift in Sources */,

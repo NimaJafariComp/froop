@@ -3,6 +3,26 @@ import XCTest
 #if targetEnvironment(simulator)
 final class PulseUITests: XCTestCase {
     @MainActor
+    func testCoachPreviewWithoutSignIn() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-PulseSample", "none"]
+        app.launch()
+        let card = app.buttons["coach.today"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        if !card.isHittable { app.swipeUp() }
+        card.tap()
+        let signIn = app.buttons["coach.signIn"].firstMatch
+        XCTAssertTrue(signIn.waitForExistence(timeout: 5))
+        let preview = app.buttons["Preview summary on this iPhone"].firstMatch
+        if !preview.isHittable { app.swipeUp() }
+        preview.tap()
+        let data = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Froop through")).firstMatch
+        XCTAssertTrue(data.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["Send message"].exists)
+    }
+
+    @MainActor
     func testSensorDiagnosticsAreOptional() {
         continueAfterFailure = false
         let app = XCUIApplication()

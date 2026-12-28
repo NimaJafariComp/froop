@@ -34,7 +34,7 @@ struct MoreFeatures: View {
                 FeaturePage("Access & deletion", context: context) { DataRequest() }
             }
             FeatureRow(70, "Coach memory", "text.bubble") {
-                FeaturePage("Coach memory", context: context) { CoachMemory() }
+                FeaturePage("Coach memory", context: context) { if context.sample { CoachMemory() } else { CoachPreferences() } }
             }
             FeatureRow(77, "CSV files", "doc.text", "Plan an export or check column names") {
                 FeaturePage("CSV files", context: context) { ArchiveReview(day: context.day) }

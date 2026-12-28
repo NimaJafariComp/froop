@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeLayoutEditor: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var showCoach = false
     @State private var draft: HomeLayout
     @State private var failed = false
     @AppStorage("pulse.appearance") private var appearance = PulseAppearance.dark
@@ -38,6 +39,10 @@ struct HomeLayoutEditor: View {
                     Text("Profile & privacy")
                 } footer: {
                     Text("Your name stays on this phone. Hiding metrics also hides your name on Today. Recording and sharing settings stay the same.")
+                }
+                Section {
+                    Button("Froop Coach & ChatGPT", systemImage: "sparkles") { showCoach = true }
+                        .sheet(isPresented: $showCoach) { CoachView() }
                 }
                 Section {
                     Picker("Workout days per week", selection: $draft.weeklyWorkoutDays) {

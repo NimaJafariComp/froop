@@ -187,38 +187,13 @@ struct LifeDock: View {
     }
 }
 
-struct CoachView: View {
-    let open: (PulseTab) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 0) {
-            LifeHeader(title: "Froop Coach", close: { dismiss() })
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Label("Before bed", systemImage: "moon.stars")
-                        .font(.title2.bold())
-                    Text("Check that your heart rate appears in Live. In the morning, open Band data to see when your iPhone recorded it. Heart rate alone can’t tell Froop when you slept.")
-                        .foregroundStyle(.secondary)
-                    Button("Check Live", systemImage: "waveform.path.ecg") { open(.live) }
-                    Button("Review band data", systemImage: "chart.xyaxis.line") { open(.band) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .buttonStyle(.bordered)
-            }
-        }
-        .background { LifeBackdrop() }
-        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
-    }
-}
-
 struct LifeMenu: View {
     let homeOffset: Int
     @Binding var tab: PulseTab
     @State private var timeline = false
     @State private var journal = false
     @State private var settings = false
+    @State private var coach = false
 
     var body: some View {
         ScrollView {
@@ -228,6 +203,7 @@ struct LifeMenu: View {
                 row("Band data", "sensor.tag.radiowaves.forward") { tab = .band }
                 row("Calibration Timeline", "circle.dashed") { timeline = true }
                 Text("Personal").lifeCaption().foregroundStyle(.secondary).padding(.top, 14)
+                row("Froop Coach", "sparkles") { coach = true }
                 row("Settings & privacy", "gearshape") { settings = true }
                 row("Apps", "square.grid.2x2") { tab = .apps }
                 row("Community", "person.3") { tab = .community }
@@ -248,6 +224,7 @@ struct LifeMenu: View {
         }
         .background { LifeBackdrop() }
         .navigationTitle("More")
+        .sheet(isPresented: $coach) { CoachView() }
         .sheet(isPresented: $settings) {
             HomeLayoutEditor(layout: try? HomeLayout.read(from: RunLog())) { _ in }
         }

@@ -31,6 +31,7 @@ struct DayReview {
 struct TodayFeatures: View {
     let context: FeatureContext
     var review = DayReview()
+    @State private var showCoach = false
 
     var body: some View {
         #if DEBUG && targetEnvironment(simulator)
@@ -47,7 +48,13 @@ struct TodayFeatures: View {
                 FeaturePage("Nutrition", context: context) { MealReview() }
             }
             FeatureRow(69, "Coach", "bubble.left.and.bubble.right", "Ask about the day") {
-                FeaturePage("Coach", context: context) { CheckIn(day: day) }
+                FeaturePage("Coach", context: context) {
+                    if !context.sample {
+                        Button("Ask Froop Coach", systemImage: "sparkles") { showCoach = true }
+                            .sheet(isPresented: $showCoach) { CoachView() }
+                    }
+                    CheckIn(day: day)
+                }
             }
             Divider()
             Text("Plan & reflect").lifeCaption().foregroundStyle(Palette.action).padding(.top, 12)

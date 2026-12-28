@@ -6,7 +6,7 @@ SENSORS = scripts/NotificationAudit.swift firmware/bench/Streams.swift firmware/
     firmware/bench/StoredSummary.swift firmware/bench/ResearchRecord.swift firmware/bench/ElectricalStatus.swift
 SWIFTC = swiftc -warnings-as-errors -module-cache-path .build/cache
 
-check: test
+check: test coach-check
 
 .PHONY: sensor-receiver sensor-check
 sensor-receiver:
@@ -85,3 +85,13 @@ overnight:
 	@mkdir -p .build
 	$(SWIFTC) $(SESSION) $(ARCHIVE) Pulse/HeartExport.swift tests/OvernightCheck.swift -o .build/overnight
 	.build/overnight
+
+.PHONY: coach-check
+coach-check:
+	@mkdir -p .build
+	$(SWIFTC) Pulse/CoachAccount.swift tests/CoachAccountCheck.swift -o .build/coach-account-check
+	.build/coach-account-check
+	$(SWIFTC) Pulse/CoachCallback.swift tests/CoachCallbackCheck.swift -o .build/coach-callback-check
+	.build/coach-callback-check
+	$(SWIFTC) Pulse/CoachTransport.swift tests/CoachTransportCheck.swift -o .build/coach-transport-check
+	.build/coach-transport-check

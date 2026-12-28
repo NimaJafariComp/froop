@@ -54,6 +54,7 @@ extension Binding where Value == Date? {
 private struct Dashboard: View {
     @Environment(\.scenePhase) private var phase
     let receiver: Receiver
+    @State private var coachSession = CoachSession()
     @State private var heartWriter = HealthWriter()
     @State private var strava = StravaConnection()
     @AppStorage("pulse.appearance") private var appearance = PulseAppearance.dark
@@ -116,6 +117,7 @@ private struct Dashboard: View {
         .lifeDock(tab: route)
         .environment(receiver)
         .environment(heartWriter)
+        .environment(coachSession)
         .task { await strava.restore() }
         #if targetEnvironment(simulator) && DEBUG && PULSE_SIM_BRIDGE
         .task { await receiver.relayIfRequested() }
@@ -129,8 +131,8 @@ private struct Dashboard: View {
             receiver.unlocked(active: phase == .active)
         }
         .onChange(of: phase, initial: true) { _, next in
-            if next == .background { receiver.enteredBackground() }
-            if next == .active { receiver.enteredForeground() }
+            if next == .background { coachSession.background(); receiver.enteredBackground() }
+            if next == .active { receiver.enteredForeground(); coachSession.foreground(receiver) }
         }
     }
 }
