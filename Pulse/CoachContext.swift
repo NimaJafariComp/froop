@@ -4,7 +4,7 @@ import Foundation
 /// route, device identifier, raw signal, or user-defined label into the coach request.
 @MainActor
 enum CoachContext {
-    static func read(receiver: Receiver, days: Int = 7, includeJournal: Bool = false, ending: Date? = nil) async throws -> String {
+    static func read(receiver: Receiver, days: Int = 7, includeJournal: Bool = false, ending: Date? = nil, query: String = "") async throws -> String {
         let calendar = Calendar.current
         let today = Date.now
         let now = min(today, ending.flatMap { calendar.dateInterval(of: .day, for: $0)?.end.addingTimeInterval(-0.001) } ?? today)
@@ -34,6 +34,8 @@ enum CoachContext {
             lines.append("Live HR at opening: \(hr.bpm) bpm.")
         }
         if ending == nil, let charge = receiver.batterySource.level { lines.append("Band battery: \(charge)%.") }
+        var passages = [CoachRetrieval.Passage]()
+        let inspectPackets = CoachRetrieval.wantsSensors(query)
         for offset in 0..<count {
             try Task.checkCancellation()
             guard let day = calendar.date(byAdding: .day, value: -offset, to: now),
@@ -84,11 +86,56 @@ enum CoachContext {
                     facts.append(text)
                 }
             }
-            lines.append(date.string(from: day) + " · " + (facts.isEmpty ? "No qualifying data" : facts.joined(separator: ", ")))
+            let stamp = date.string(from: day)
+            let relative = calendar.isDateInToday(day) ? "today" : calendar.isDateInYesterday(day) ? "yesterday" : ""
+            lines.append(stamp + " · " + (facts.isEmpty ? "No qualifying data" : facts.joined(separator: ", ")))
+            // Index the actual receipt windows, including short recordings that
+            // cannot support a daily score. Never send the receipt rows.
+            let observed = DateInterval(start: period.start, end: min(period.end, now))
+            guard observed.duration > 0 else { continue }
+            let quarters = try await database.dailyRates(in: observed)
+            let high = quarters.map(\.high).max(), low = quarters.map(\.low).min()
+            for part in quarters where part.count > 0 {
+                let hour = calendar.component(.hour, from: part.start)
+                let time = hour < 5 ? "overnight" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"
+                var tags = relative + " " + time
+                if part.high == high { tags += " peak" }
+                if part.low == low { tags += " minimum" }
+                let end = min(observed.end, part.start.addingTimeInterval(RateWindow.quarterHour))
+                passages.append(.init(text: "\(stamp) \(clock(part.start))–\(clock(end)) recorded HR \(part.low)–\(part.high) bpm from \(part.count) receipts", tags: tags, interval: DateInterval(start: part.start, end: end)))
+            }
+            if inspectPackets {
+                try Task.checkCancellation()
+                let packets = try await database.sensorWindow(in: observed)
+                var signals = [String]()
+                if packets.opticalPackets > 0 { signals.append("optical packets \(packets.opticalPackets)") }
+                if packets.motionPackets > 0 { signals.append("motion packets \(packets.motionPackets)") }
+                let ecg = packets.liveECG.raw + packets.liveECG.filtered
+                if ecg > 0 { signals.append("ECG sample slots \(ecg) across raw and filtered reports") }
+                for signal in signals {
+                    passages.append(.init(text: "\(stamp) live \(signal), receipt time only", tags: relative))
+                }
+            }
+            for fact in facts {
+                passages.append(.init(text: stamp + " " + fact, tags: relative))
+            }
         }
         try Task.checkCancellation()
         guard !receiver.relaying, try !HomeLayout.read(from: log).hideMetrics else {
             throw CocoaError(.fileReadNoPermission)
+        }
+        let evidence = try await CoachRetrieval.search(passages, question: query)
+        if !evidence.isEmpty {
+            lines.append("Selected evidence from the same dates. These excerpts can overlap the summaries. Never add them together or infer continuous coverage.")
+            for hit in evidence {
+                try Task.checkCancellation()
+                if let interval = hit.interval {
+                    guard let detail = try await database.coachEvidence(in: interval) else { continue }
+                    lines.append("\(hit.text), sample mean \(decimal(detail.mean)) bpm, \(detail.beats) interval words, \(detail.breaks) segment starts")
+                } else {
+                    lines.append(hit.text)
+                }
+            }
         }
         return lines.joined(separator: "\n")
     }

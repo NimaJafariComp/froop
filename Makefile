@@ -95,3 +95,5 @@ coach-check:
 	.build/coach-callback-check
 	$(SWIFTC) Pulse/CoachTransport.swift tests/CoachTransportCheck.swift -o .build/coach-transport-check
 	.build/coach-transport-check
+	$(SWIFTC) Pulse/CoachRetrieval.swift tests/CoachRetrievalCheck.swift -o .build/coach-retrieval-check
+	.build/coach-retrieval-check

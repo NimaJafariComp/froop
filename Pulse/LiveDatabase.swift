@@ -949,6 +949,22 @@ actor LiveDatabase {
         }
     }
 
+    // Re-read only the selected quarter. Never turn missing receipts into zeroes.
+    func coachEvidence(in window: DateInterval) throws -> (mean: Double, beats: Int, breaks: Int)? {
+        guard window.duration > 0, window.duration <= RateWindow.quarterHour else { throw Failure.storage }
+        let sql = """
+            SELECT AVG(bpm), SUM(length(rr)/2), SUM(interrupted)
+            FROM receipts WHERE received >= ? AND received < ?
+            """
+        return try statement(sql) { query in
+            guard sqlite3_bind_double(query, 1, window.start.timeIntervalSince1970) == SQLITE_OK,
+                  sqlite3_bind_double(query, 2, window.end.timeIntervalSince1970) == SQLITE_OK,
+                  sqlite3_step(query) == SQLITE_ROW else { throw Failure.storage }
+            guard sqlite3_column_type(query, 0) != SQLITE_NULL else { return nil }
+            return (sqlite3_column_double(query, 0), Int(sqlite3_column_int64(query, 1)), Int(sqlite3_column_int64(query, 2)))
+        }
+    }
+
     func dailyRates(in day: DateInterval) throws -> [RateWindow] {
         guard day.start > .distantPast, day.end < .distantFuture, day.duration <= 26 * 3600 else {
             throw Failure.storage

@@ -47,7 +47,13 @@ final class CoachSession {
         accountName = connected ? account.label : nil
     }
 
+    func unlocked(_ receiver: Receiver) {
+        restore()
+        if !opened { foreground(receiver) }
+    }
+
     func foreground(_ receiver: Receiver) {
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
         guard !opened else { return }
         opened = true
         restore()
@@ -164,7 +170,7 @@ final class CoachSession {
         work = Task {
             defer { if generation == attempt { busy = false; pending = "" } }
             do {
-                var facts = try await CoachContext.read(receiver: receiver, days: span, includeJournal: include, ending: ending)
+                var facts = try await CoachContext.read(receiver: receiver, days: span, includeJournal: include, ending: ending, query: daily || question.isEmpty ? "today sleep recovery strain workout heart peak" : question)
                 if !goal.isEmpty { facts += "\nCoaching preference: " + String(goal.prefix(500)) }
                 guard generation == attempt, permitted(receiver), journal == include else { return }
                 if previewOnly { preview = facts; return }
@@ -178,7 +184,15 @@ final class CoachSession {
                         history.append(("assistant", turn.reply))
                     }
                 }
-                let answer = try await CoachTransport.answer(token: token, context: facts, history: history, question: question)
+                let answer: String
+                do {
+                    answer = try await CoachTransport.answer(token: token, context: facts, history: history, question: question)
+                } catch CoachTransport.Failure.signIn {
+                    guard generation == attempt, permitted(receiver), journal == include else { return }
+                    let fresh = try await account.token(rejected: token)
+                    guard generation == attempt, permitted(receiver), journal == include else { return }
+                    answer = try await CoachTransport.answer(token: fresh, context: facts, history: history, question: question)
+                }
                 guard generation == attempt, permitted(receiver) else { return }
                 if daily { briefing = answer; briefingDate = .now }
                 else { turns.append(Turn(question: question, reply: answer)) }
@@ -187,10 +201,11 @@ final class CoachSession {
                 if let problem = error as? CoachTransport.Failure {
                     failure = problem.localizedDescription
                     if [.usageLimit, .planUnavailable, .signIn].contains(problem) { automatic = false }
-                    if problem == .signIn { connected = false }
                 } else if let problem = error as? CoachAccount.Failure {
-                    automatic = false
-                    connected = false
+                    if problem == .reconnect || problem == .denied {
+                        automatic = false
+                        connected = false
+                    }
                     failure = problem.localizedDescription
                 } else { failure = "Couldn’t prepare your readings. Check your recording and try again." }
             }
@@ -302,7 +317,7 @@ struct CoachView: View {
             Button { coach.signIn() } label: {
                 Text("Continue with ChatGPT").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
                     .background(.black, in: Capsule()).foregroundStyle(.white).overlay(Capsule().stroke(.white.opacity(0.3)))
-            }.disabled(coach.busy).accessibilityIdentifier("coach.signIn")
+            }.disabled(coach.busy || receiver.relaying || FeatureContext(day: .now).sample).accessibilityIdentifier("coach.signIn")
             Link("ChatGPT terms of use", destination: URL(string: "https://openai.com/policies/terms-of-use/")!)
             Link("Privacy policy", destination: URL(string: "https://openai.com/policies/privacy-policy/")!)
         }
@@ -311,9 +326,9 @@ struct CoachView: View {
     private var sharing: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What you share").font(.headline)
-            Text("Requests send recent Froop summaries, including activity, sleep, heart and experimental readings, to OpenAI. Chat also shares your question and recent replies. Routes, raw waveforms and personal journal text stay out.")
+            Text("Froop searches recordings on this iPhone. OpenAI gets summaries, matching time ranges and sensor counts, including experimental readings. Chat includes your question and recent replies. Raw waveforms, routes and private journal text stay here.")
             Text("Coach can make mistakes. Use it for general wellness, never diagnosis or treatment.")
-            Button("Preview summary on this iPhone") { coach.ask(receiver, previewOnly: true) }
+            Button("Preview summary on this iPhone") { coach.ask(receiver, text: draft, previewOnly: true) }
                 .disabled(coach.busy)
             if let preview = coach.preview { Text(preview).font(.caption).textSelection(.enabled) }
         }.font(.subheadline).precisionPanel()

@@ -3,6 +3,32 @@ import XCTest
 #if targetEnvironment(simulator)
 final class PulseUITests: XCTestCase {
     @MainActor
+    func testCoachDockPreservesNavigation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-PulseSample", "none"]
+        app.launch()
+        let coach = app.buttons["dock.coach"].firstMatch
+        XCTAssertTrue(coach.waitForExistence(timeout: 10))
+        for title in ["Today", "Activity", "Sleep", "Health", "More"] {
+            let tab = app.buttons["dock.\(title)"].firstMatch
+            tab.tap()
+            XCTAssertTrue(coach.isHittable, title)
+            XCTAssertGreaterThanOrEqual(coach.frame.width, 44)
+            XCTAssertFalse(tab.frame.intersects(coach.frame), title)
+        }
+        app.buttons["Band data"].firstMatch.tap()
+        let advanced = app.buttons["Advanced"].firstMatch
+        XCTAssertTrue(advanced.waitForExistence(timeout: 5))
+        coach.tap()
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(advanced.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["dock.More"].firstMatch.isSelected)
+    }
+
+    @MainActor
     func testCoachPreviewWithoutSignIn() {
         continueAfterFailure = false
         let app = XCUIApplication()

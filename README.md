@@ -41,7 +41,7 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 
 ## Froop Coach
 
-Tap **Froop Coach** on Today or in More. Use **Preview summary on this iPhone** to see a local snapshot before signing in. Choose **Continue with ChatGPT** to connect an [eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source). Requests use your plan allowance or available credits. Froop has no API-key fallback.
+Tap the **sparkles button** beside the bottom tabs to open Coach without leaving your current page. You can also open **Froop Coach** from Today or More. Use **Preview summary on this iPhone** to see a local snapshot before signing in. Choose **Continue with ChatGPT** to connect an [eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source). Requests use your plan allowance or available credits. Froop has no API-key fallback.
 
 | Ask Coach | What it uses |
 | --- | --- |
@@ -50,7 +50,11 @@ Tap **Froop Coach** on Today or in More. Use **Preview summary on this iPhone** 
 | Compare an earlier week | Choose 1, 7 or 28 days and an end date in ChatGPT & data sharing |
 | Brief me whenever Froop opens | Optional. Sends a new seven-day summary on each foreground opening. Turn it off to ask manually |
 
-Froop prepares summaries on the phone. When you send a question or request a briefing, OpenAI receives the selected summary and any coaching preference. Chat also includes recent messages. Standard habit answers require a separate opt-in. Raw signals, routes, device identifiers, imported workouts and journal free text are excluded from the automatic summary. Anything you type in chat goes to OpenAI.
+**Sign in once.** Froop restores your connection from this iPhone’s Keychain and refreshes it when needed. A temporary outage keeps your connection intact. If you sign out or ChatGPT invalidates the grant, sign in again.
+
+**How Coach finds evidence.** For each request, Froop creates an in-memory SQLite vector index from the selected dates. It uses a small English health vocabulary, date and time tags and cosine similarity to rank up to 12 excerpts. It reads matching 15-minute windows from saved heart-rate records for ranges, means, interval counts and recording breaks. Specific sensor questions can include packet counts. Daily summaries remain available when a question has no matches. The index is discarded after retrieval. There is no remote embedding service.
+
+Froop prepares summaries on the phone. When you send a question or request a briefing, OpenAI receives the selected summary, matching evidence and any coaching preference. Chat also includes recent messages. Standard habit answers require a separate opt-in. Raw signals, routes, device identifiers, imported workouts and journal free text are excluded from the automatic summary. Anything you type in chat goes to OpenAI.
 
 Froop keeps chat and briefings in memory. Sign-in credentials stay in the iPhone Keychain. The client requests un-stored responses with `store: false`. This does not imply zero retention by the service. [Manage ChatGPT usage](https://chatgpt.com/settings/usage) or sign out in Coach. Coach is read-only, does not control your band and cannot diagnose medical conditions.
 

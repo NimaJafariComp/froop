@@ -129,6 +129,7 @@ private struct Dashboard: View {
         .accessibilityHidden(phase != .active)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
             receiver.unlocked(active: phase == .active)
+            if phase == .active { coachSession.unlocked(receiver) }
         }
         .onChange(of: phase, initial: true) { _, next in
             if next == .background { coachSession.background(); receiver.enteredBackground() }

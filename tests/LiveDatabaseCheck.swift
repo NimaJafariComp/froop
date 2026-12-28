@@ -31,6 +31,20 @@ struct LiveDatabaseCheck {
         let points = try await reopened.recent(in: capture.id)
         precondition(points.map(\.id) == [2, 1])
         precondition(points[0].contactConfirmed && !points[1].contactConfirmed)
+        let samples = LiveDatabase(folder: root.appending(path: "coach"))
+        let start = Date(timeIntervalSince1970: 1710000000)
+        for id in 1...2 {
+            try await samples.insert(PhoneReceipt(recording: 1, id: Int64(id), received: start.addingTimeInterval(Double(id)),
+                elapsed: Double(id), bpm: id == 1 ? 70 : 75, startsSegment: id == 2, rrBytes: id == 1 ? Data() : Data([0, 4, 127, 3])))
+        }
+        let range = DateInterval(start: start, duration: 3)
+        let evidence = try await samples.coachEvidence(in: range)
+        precondition(evidence?.mean == 72.5 && evidence?.beats == 2 && evidence?.breaks == 1)
+        let partial = try await samples.coachEvidence(in: DateInterval(start: start, duration: 2))
+        precondition(partial?.mean == 70 && partial?.beats == 0)
+        try await samples.delete(1)
+        let removed = try await samples.coachEvidence(in: range)
+        precondition(removed == nil)
         let batch = try await reopened.exportBatch(in: capture.id, after: 0)
         precondition(batch.map(\.contactConfirmed) == [false, true])
         precondition(points[0].rrBytes == Data([0, 4, 127, 3]) && points[1].rrBytes.isEmpty)

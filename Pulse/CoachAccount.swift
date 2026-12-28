@@ -46,21 +46,42 @@ final class CoachAccount {
         kSecAttrAccount as String: "coach"
     ]
 
-    private static func load() throws -> Vault? {
+    private let read: @MainActor () throws -> Data?
+    private let write: @MainActor (Data) throws -> Void
+    private let send: @MainActor (URLRequest) async throws -> (Data, URLResponse)
+
+    init(read: @escaping @MainActor () throws -> Data? = CoachAccount.readKeychain,
+         write: @escaping @MainActor (Data) throws -> Void = CoachAccount.writeKeychain,
+         send: @escaping @MainActor (URLRequest) async throws -> (Data, URLResponse) = CoachAccount.fetch) {
+        self.read = read
+        self.write = write
+        self.send = send
+    }
+
+    private func load() throws -> Vault? {
+        guard let data = try read() else { return nil }
+        guard let vault = try? JSONDecoder().decode(Vault.self, from: data) else { throw Failure.storage }
+        return vault
+    }
+
+    private func save(_ vault: Vault) throws {
+        try write(JSONEncoder().encode(vault))
+    }
+
+    private static func readKeychain() throws -> Data? {
         var query = key
         query[kSecReturnData as String] = true
         var value: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &value)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = value as? Data,
-              let vault = try? JSONDecoder().decode(Vault.self, from: data) else { throw Failure.storage }
-        return vault
+        guard status == errSecSuccess, let data = value as? Data else { throw Failure.storage }
+        return data
     }
 
-    private static func save(_ vault: Vault) throws {
+    private static func writeKeychain(_ data: Data) throws {
         let attributes: [String: Any] = [
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-            kSecValueData as String: try JSONEncoder().encode(vault)
+            kSecValueData as String: data
         ]
         var status = SecItemUpdate(key as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
@@ -69,8 +90,8 @@ final class CoachAccount {
         guard status == errSecSuccess else { throw Failure.storage }
     }
 
-    var connected: Bool { (try? Self.load()?.account?.grant) != nil }
-    var label: String? { try? Self.load()?.account?.email }
+    var connected: Bool { (try? load()?.account?.grant) != nil }
+    var label: String? { try? load()?.account?.email }
     private var attempt: Attempt?
     private var epoch = UUID()
     private var renewal: Task<String, Error>?
@@ -132,9 +153,9 @@ final class CoachAccount {
 
     func begin(redirect: URL) throws -> URL {
         cancel()
-        let stored = try Self.load()
+        let stored = try load()
         let vault = stored ?? Vault()
-        if stored == nil { try Self.save(vault) }
+        if stored == nil { try save(vault) }
         let flow = try Attempt(redirect: redirect, host: vault.host, client: vault.account?.client)
         attempt = flow
         return flow.authorization
@@ -148,7 +169,7 @@ final class CoachAccount {
     }
 
     func finish(callback: URL) async throws {
-        guard let flow = attempt, var vault = try Self.load() else { throw Failure.invalid }
+        guard let flow = attempt, var vault = try load() else { throw Failure.invalid }
         let current = epoch
         let (client, code) = try flow.parse(callback)
         attempt = nil
@@ -160,22 +181,30 @@ final class CoachAccount {
         guard vault.account == nil || vault.account?.subject == identity.subject else { throw Failure.invalid }
         guard epoch == current, !Task.isCancelled else { throw CancellationError() }
         vault.account = Account(client: client, subject: identity.subject, email: identity.email, grant: tokens.grant)
-        try Self.save(vault)
+        try save(vault)
     }
 
-    func token() async throws -> String {
+    func token(rejected: String? = nil) async throws -> String {
         if let renewal { return try await renewal.value }
-        guard var vault = try Self.load(), let account = vault.account, let grant = account.grant else {
+        guard var vault = try load(), let account = vault.account, let grant = account.grant else {
             throw Failure.reconnect
         }
-        guard grant.expires.timeIntervalSinceNow < 60 else { return grant.access }
+        guard grant.access == rejected || grant.expires.timeIntervalSinceNow < 60 else { return grant.access }
         let current = epoch
         let task = Task<String, Error> {
-            let tokens = try await self.exchange(["grant_type": "refresh_token", "client_id": account.client,
+            let tokens: Tokens
+            do {
+                tokens = try await self.exchange(["grant_type": "refresh_token", "client_id": account.client,
                                                   "refresh_token": grant.refresh])
+            } catch let failure as Failure where failure == .reconnect || failure == .denied {
+                guard current == self.epoch, !Task.isCancelled else { throw CancellationError() }
+                vault.account?.grant = nil
+                try self.save(vault)
+                throw failure
+            }
             guard current == self.epoch, !Task.isCancelled else { throw CancellationError() }
             vault.account?.grant = tokens.grant
-            try Self.save(vault)
+            try self.save(vault)
             return tokens.access_token
         }
         renewal = task
@@ -185,13 +214,13 @@ final class CoachAccount {
 
     func disconnect() throws {
         cancel()
-        guard var vault = try Self.load() else { return }
+        guard var vault = try load() else { return }
         vault.account?.grant = nil
-        try Self.save(vault)
+        try save(vault)
     }
 
     func signOut() async throws {
-        let account = try Self.load()?.account
+        let account = try load()?.account
         try disconnect()
         guard let account, let grant = account.grant else { return }
         let form = ["client_id": account.client, "token": grant.refresh, "token_type_hint": "refresh_token"]
@@ -243,15 +272,29 @@ final class CoachAccount {
             }.joined(separator: "&")
             request.httpBody = Data(body.utf8)
         }
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
         let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request, delegate: RejectRedirect()) }
+        do { (data, response) = try await send(request) }
         catch { throw Failure.unavailable }
         guard let http = response as? HTTPURLResponse else { throw Failure.unavailable }
-        if [400, 401, 403].contains(http.statusCode) { throw Failure.reconnect }
+        if [400, 401, 403].contains(http.statusCode) {
+            if form?["grant_type"] == "refresh_token" {
+                let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+                let code = (body?["error"] as? [String: Any])?["code"] as? String
+                    ?? body?["error"] as? String ?? body?["code"] as? String
+                let terminal = ["invalid_grant", "invalid_refresh_token", "token_expired",
+                                "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused"]
+                guard let code, terminal.contains(code) else { throw Failure.unavailable }
+            }
+            throw Failure.reconnect
+        }
         guard http.statusCode == 200, data.count < 1_000_000 else { throw Failure.unavailable }
         return data
+    }
+
+    private static func fetch(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        return try await session.data(for: request, delegate: RejectRedirect())
     }
 
     // Accept only OpenAI's RS256 signing keys. The untrusted header cannot select a URL.

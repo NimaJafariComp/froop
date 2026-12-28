@@ -4,7 +4,7 @@ import Security
 
 @main @MainActor
 struct CoachAccountCheck {
-    static func main() throws {
+    static func main() async throws {
         let redirect = URL(string: "http://127.0.0.1:54733/auth/callback")!
         let flow = try CoachAccount.Attempt(redirect: redirect, host: "urn:uuid:test", client: nil)
         let query = URLComponents(url: flow.authorization, resolvingAgainstBaseURL: false)!.queryItems!
@@ -32,7 +32,48 @@ struct CoachAccountCheck {
         precondition((try? returning.parse(URL(string: "http://127.0.0.1:54734/auth/callback?" + args)!)) == nil)
         precondition((try? CoachAccount.Attempt(redirect: URL(string: "https://example.com")!, host: "test", client: nil)) == nil)
         try checkIdentity()
-        print("Coach authorization, PKCE, callback binding, ID signature and claims passed offline")
+        try await checkRenewal()
+        print("Coach authorization, PKCE, identity, relaunch and refresh checks passed offline")
+    }
+
+    private static func checkRenewal() async throws {
+        // In-memory synthetic vault in the pre-refresh format, shared across launches.
+        var saved = Data(#"{"host":"urn:uuid:test","account":{"client":"issued","subject":"local","grant":{"access":"expired","refresh":"first","expires":0}}}"#.utf8)
+        var requests = 0
+        var status = 200
+        var body = #"{"access_token":"new","refresh_token":"rotated","expires_in":3600,"scope":"resource.invoke chatgpt.tokens.use.direct","token_type":"Bearer"}"#
+        func launch() -> CoachAccount {
+            CoachAccount(read: { saved }, write: { saved = $0 }, send: { request in
+                requests += 1
+                precondition(request.url?.path == "/api/accounts/oauth/token")
+                let form = URLComponents(string: "?" + String(decoding: request.httpBody!, as: UTF8.self))!.queryItems!
+                let args = Dictionary(uniqueKeysWithValues: form.map { ($0.name, $0.value ?? "") })
+                precondition(args["client_id"] == "issued" && args["grant_type"] == "refresh_token")
+                precondition(args["refresh_token"] == (requests == 1 ? "first" : "rotated"))
+                return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+            })
+        }
+        let account = launch()
+        async let first = account.token()
+        async let second = account.token()
+        let values = try await [first, second]
+        precondition(values == ["new", "new"] && requests == 1)
+        let next = launch()
+        let current = try await next.token()
+        let stale = try await next.token(rejected: "expired")
+        precondition(next.connected && current == "new" && stale == "new" && requests == 1)
+        status = 503
+        body = "{}"
+        do { _ = try await next.token(rejected: current); preconditionFailure() }
+        catch CoachAccount.Failure.unavailable { precondition(launch().connected) }
+        status = 401
+        body = #"{"error":{"code":"refresh_token_expired"}}"#
+        do { _ = try await next.token(rejected: current); preconditionFailure() }
+        catch CoachAccount.Failure.reconnect { precondition(!launch().connected) }
+        precondition(requests == 3)
+        let redirect = URL(string: "http://127.0.0.1:54733/auth/callback")!
+        let retry = try launch().begin(redirect: redirect)
+        precondition(retry.query?.contains("client_id=issued") == true)
     }
 
     private static func encode(_ data: Data) -> String {

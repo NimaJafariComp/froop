@@ -129,21 +129,41 @@ struct PulseBadge: View {
 
 struct LifeDock: View {
     @Binding var tab: PulseTab
+    @State private var showCoach = false
     @Environment(\.dynamicTypeSize) private var type
     @Namespace private var highlight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 0) {
-            item(.today, "Today", "house")
-            item(.activity, "Activity", "figure.run")
-            item(.sleep, "Sleep", "moon")
-            item(.health, "Health", "heart")
-            item(.more, "More", "ellipsis")
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                item(.today, "Today", "house")
+                item(.activity, "Activity", "figure.run")
+                item(.sleep, "Sleep", "moon")
+                item(.health, "Health", "heart")
+                item(.more, "More", "ellipsis")
+            }
+            .padding(.horizontal, 4).frame(minHeight: 62)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: tab)
+            .pulseGlass(in: Capsule())
+
+            Button { showCoach = true } label: {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Palette.action)
+                    .frame(width: 36, height: 36)
+                    .overlay(Circle().strokeBorder(LinearGradient(colors: [Palette.action, Palette.activity],
+                                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                                   lineWidth: 1.5))
+                    .frame(width: 56, height: 56)
+                    .contentShape(Circle())
+            }
+            .pulseGlass(in: Circle(), interactive: true)
+            .accessibilityLabel("Froop Coach")
+            .accessibilityIdentifier("dock.coach")
         }
-        .padding(.horizontal, 4).frame(minHeight: 62)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: tab)
-        .pulseGlass(in: Capsule())
+        .glassGroup()
+        .sheet(isPresented: $showCoach) { CoachView() }
         .buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 5)
         .sensoryFeedback(.selection, trigger: tab)
         .background {
