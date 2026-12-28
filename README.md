@@ -20,7 +20,7 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 <tr><th>Today</th><th>Sleep</th><th>Health</th></tr>
 <tr>
 <td width="33%"><img src="docs/images/today.png" alt="Today with Sleep, Recovery and Strain rings above steps, active calories, GPS distance and workout minutes"></td>
-<td width="33%"><img src="docs/images/sleep.png" alt="Sleep duration against the scoring reference and seven nights of sleep timing"></td>
+<td width="33%"><img src="docs/images/sleep.png" alt="Estimated sleep duration against the sleep reference, with inline sleep stages and overnight heart rate"></td>
 <td width="33%"><img src="docs/images/health.png" alt="Daily heart rate ranges over seven days and Health Monitor"></td>
 </tr>
 <tr><th>Sleep performance</th><th>Recovery</th><th>Strain</th></tr>
@@ -29,19 +29,27 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 <td><img src="docs/images/recovery.png" alt="Recovery with heart rate and beat timing compared to earlier nights"></td>
 <td><img src="docs/images/strain.png" alt="Strain with time at high effort and recorded movement"></td>
 </tr>
-<tr><th>Heart rate</th><th>Sleep stages</th><th>Stress Monitor</th></tr>
+<tr><th>Heart rate</th><th>Sleep stages</th><th>Active calories</th></tr>
 <tr>
 <td><img src="docs/images/heartrate.png" alt="Heart rate range with a selected 15-minute window"></td>
-<td><img src="docs/images/stages.png" alt="Overnight heart rate, stage totals and unclassified minutes"></td>
-<td><img src="docs/images/stress.png" alt="Experimental stress by time of day with gaps"></td>
+<td><img src="docs/images/sleep-stages-inline.png" alt="Overnight heart rate, stage totals and unclassified minutes"></td>
+<td><img src="docs/images/active-energy.png" alt="Active calories from walking and workouts"></td>
+</tr>
+<tr><th>Stress Monitor</th><th>Time by stress level</th><th>Weekday trends</th></tr>
+<tr>
+<td><img src="docs/images/stress-monitor.png" alt="Experimental stress gauge and daily trace with a shaded sleep window"></td>
+<td><img src="docs/images/stress-breakdown.png" alt="Low, medium and high stress across the day and outside sleep and workouts"></td>
+<td><img src="docs/images/stress-trends.png" alt="Total recorded stress by level compared across Sundays"></td>
 </tr>
 </table>
 
 *These iPhone simulator screenshots use synthetic recordings and a sample maximum heart rate of 188 bpm. Gaps in the charts represent missing readings. The scores illustrate the interface only.*
 
+**Stress Monitor** shows how your readings change throughout the day. Tap the chart to inspect a reading or zoom in for a closer look. The cards show time at each level for the whole day, outside workouts and sleep, and during sleep. With at least two previous matching weekdays, the thinner bar shows your average across up to four weeks.
+
 **Daily activity** shows steps, active calories, GPS distance and workout minutes. Tap **Today → Calories** to enter your weight in kg or lb. Add your walking step length in centimeters to include steps outside saved workouts. Changing the settings recalculates past days on this iPhone.
 
-[View the calorie breakdown](docs/images/active-energy.png) · [How the estimate works](#active-calories)
+[How the estimate works](#active-calories)
 
 **Sleep** compares recorded duration with Froop’s scoring reference. The seven-night view shows when each sleep period began and ended. Dashed lines mark the median of earlier recorded nights. Missing nights stay blank.
 
