@@ -25,4 +25,4 @@ The model uses 30-second pulse medians with at least three observations, within-
 
 The fitted parameters derive from Olivia Walch, *Motion and heart rate from a wrist-worn wearable and labeled sleep from polysomnography* (2019), PhysioNet. [Dataset DOI](https://doi.org/10.13026/hmhs-py35) · [ODC Attribution 1.0](https://opendatacommons.org/licenses/by/1-0/) · [Study](https://doi.org/10.1093/sleep/zsz180). The underlying dataset is distributed separately under its own terms.
 
-[OpenStrap](https://github.com/OpenStrap/analytics) and [NOOP](https://github.com/ryanbr/noop) informed the choice of timing and variability features. Froop fits its own model. The repository does not bundle either application.
+Public research informed the choice of timing and variability features. Froop fits its own model.

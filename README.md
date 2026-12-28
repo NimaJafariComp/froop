@@ -138,4 +138,4 @@ Contributions are welcome. For decoder changes, include a minimal synthetic fixt
 
 ## License and credits
 
-[MIT](LICENSE) © 2026 Nima Jafari. Third-party names and datasets remain subject to their respective rights and terms. Sleep-model attribution and dataset licensing are in [Sleep research](research/SLEEP.md). Thanks to the public research and interoperability communities, including [OpenStrap](https://github.com/OpenStrap/analytics) and [NOOP](https://github.com/ryanbr/noop).
+[MIT](LICENSE) © 2026 Nima Jafari. Third-party names and datasets remain subject to their respective rights and terms. Sleep-model attribution and dataset licensing are in [Sleep research](research/SLEEP.md). Thanks to the public research and interoperability communities.

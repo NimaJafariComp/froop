@@ -23,7 +23,7 @@ def features(rates):
     if len(valid) < 240 or pstdev(valid) < 1:
         return
     center = median(valid)
-    # Compare local cardiac arousal (OpenStrap) and relative flatness (NOOP).
+    # Compare local cardiac arousal and relative flatness.
     flatness = [pstdev([v for v in rates[max(0,i-11):i+12] if v is not None] or [0]) for i in range(len(rates))]
     reference = max(1, median(flatness))
     for i, bpm in enumerate(rates):

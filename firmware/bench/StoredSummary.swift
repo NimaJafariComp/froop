@@ -287,7 +287,7 @@ struct StoredSummary {
     struct Segment {
         let complete, candidates, periodicPairs, withContext, statusTransitions, skinCount: Int
         let empty82, screenedSkinCount, eligible82, ambiguous82: Int
-        // B406. For comparison with NOOP's rounded candidate only. No SpO2 units.
+        // B406. Rounded candidate for comparison only. No SpO2 units.
         var roundedCandidate82: Int? { perReading82.map { Int($0.rounded()) } }
         var sparse82: Int { complete - candidates - empty82 }
         // Replay comparisons only. Keep both values out of the bench report.
