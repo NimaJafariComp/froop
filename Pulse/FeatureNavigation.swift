@@ -1076,7 +1076,7 @@ struct FeaturePage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: PrecisionLayout.sectionGap) {
                 content.environment(\.calibrationFeature, nil)
                 if let feature = calibration ?? rowFeature {
                     FeatureExplanation(feature: feature)
@@ -1092,7 +1092,7 @@ struct FeaturePage<Content: View>: View {
             .padding(.horizontal, PrecisionLayout.margin).padding(.top, 12).padding(.bottom, PrecisionLayout.dockClearance)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(title)
         .toolbar {
@@ -1118,7 +1118,7 @@ struct FeaturePage<Content: View>: View {
                 Text(context.day, format: .dateTime.month().day().year()).foregroundStyle(Palette.secondaryText)
             }
             .font(.caption.weight(.medium)).padding(.horizontal, PrecisionLayout.margin)
-            .padding(.vertical, 5).background(Palette.night)
+            .padding(.vertical, 5).background(Palette.upper.opacity(0.84).background(Palette.night))
         }
         .privacySensitive()
     }
@@ -1179,7 +1179,7 @@ struct FeatureLink: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, PrecisionLayout.margin).padding(.top, 12).padding(.bottom, PrecisionLayout.dockClearance)
             }
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle(section.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .tint(section.tint)

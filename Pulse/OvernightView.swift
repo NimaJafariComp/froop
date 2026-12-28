@@ -228,7 +228,7 @@ private struct DiaryWeek: View {
                 }
             }
             .font(.footnote)
-            .padding(16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+            .padding(PrecisionLayout.panelInset).precisionSurface()
         }
     }
 }
@@ -350,7 +350,7 @@ struct SleepTimingWeek: View {
                         }
                     }
                 }
-                .frame(height: 145)
+                .frame(height: 125)
                 if prior.count >= 3 {
                     Text("Dashed lines show your usual sleep and wake times across the previous \(prior.count) recorded nights.")
                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -397,10 +397,8 @@ struct OvernightView: View {
                             nightSelector(selected)
                             bandNight(selected)
                             let night = selected.period
-                            FeatureRow(38, "Sleep stages", "chart.bar.xaxis", "Awake, REM, light and deep sleep") {
-                                SleepStagesPage(context: FeatureContext(day: night.end))
-                            }
-                            .tint(Palette.sleep)
+                            ExperimentalStageReview(context: FeatureContext(day: night.end), inline: true)
+                                .id(night).tint(Palette.sleep)
                             if let request = scoreRequest(selected), loadedScore?.request == request,
                                let score = loadedScore?.estimate {
                                 SleepTimingWeek(score: score).privacySensitive()
@@ -439,7 +437,7 @@ struct OvernightView: View {
                             }
                         }
                         .padding(.horizontal, PrecisionLayout.margin)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 6)
                         .task(id: week) { await refresh(week) }
                     }
                 }
@@ -447,7 +445,7 @@ struct OvernightView: View {
             .onAppear {
                 mainRest = try? RunLog().restWindows().filter { $0.kind == .main && $0.end <= .now }
             }
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle("Sleep")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

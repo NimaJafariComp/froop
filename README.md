@@ -39,11 +39,13 @@ A day with 16 minutes of recorded heart rate has **16 minutes of coverage**. The
 
 *These iPhone simulator screenshots use synthetic recordings and a sample maximum heart rate of 188 bpm. Gaps in the charts represent missing readings. The scores illustrate the interface only.*
 
-**Daily activity** shows recorded step increments, GPS distance and active minutes from saved workouts. The calorie figure is a preview. Real recordings show a dash until an energy estimate is available.
+**Daily activity** shows steps, active calories, GPS distance and workout minutes. Tap **Today → Calories** to enter your weight in kg or lb. Add your walking step length in centimeters to include steps outside saved workouts. Changing the settings recalculates past days on this iPhone.
+
+[View the calorie breakdown](docs/images/active-energy.png) · [How the estimate works](#active-calories)
 
 **Sleep** compares recorded duration with Froop’s scoring reference. The seven-night view shows when each sleep period began and ended. Dashed lines mark the median of earlier recorded nights. Missing nights stay blank.
 
-**Sleep stages** starts with each stage’s share of the full night. Tap a stage to move the bars into time order and highlight its intervals on the heart-rate trace. Select **All** to return to totals. The trace shows 30-second averages. Unclassified minutes stay outside all four stage totals.
+**Sleep stages** appears directly below the main reading on Sleep. Each bar starts with its share of the full night. Tap a stage to move the bars into time order and highlight its intervals on the heart-rate trace. Select **All** to return to totals. The trace shows 30-second averages. Unclassified minutes stay outside all four stage totals.
 
 [Watch the transition in the simulator](docs/images/sleep-stages.mp4) · [See Light sleep highlighted](docs/images/stages-light.png)
 
@@ -182,6 +184,16 @@ Froop reads **seven record formats** from a stock MG firmware study. The image w
 The oxygen estimate uses saved band reports. It does not derive saturation from the live optical columns. ECG traces remain in band units. Froop does not provide rhythm screening or a diagnostic report.
 
 [How Froop screens signals and handles missing data](research/README.md#ecg-and-oxygen-methods)
+
+## Active calories
+
+Froop estimates energy **above rest**. It has no all-day total or resting calorie model. The estimate covers saved activity only. A dash means there was insufficient input.
+
+- Qualifying GPS walks and runs use approximate level-ground costs of 0.5 and 1 kcal per kg per km respectively. Froop checks pace and requires at least 80% route coverage.
+- Other workout time uses representative [2024 Adult Compendium](https://pacompendium.com/wp-content/uploads/2024/03/1_2024-adult-compendium_1_2024.pdf) intensities for walking, running, hiking, cycling, strength, rowing, swimming and yoga. The calculation subtracts one resting MET. A paused workout spanning midnight is divided proportionally.
+- For other walking, Froop multiplies recorded step increments by your step length and applies the walking cost. It excludes seconds overlapping a saved workout, including pauses. Stored movement changes remain separate because their meaning is uncertain.
+
+In the synthetic replay, a 70 kg profile and 2.52 km walk contributed 88 kcal. Of 4,784 recorded increments, 2,392 were outside that workout. At 75 cm per step they added 63 kcal, bringing the estimate to **151 active kcal**. The replay checks arithmetic and overlap handling. Terrain, effort, fitness and missed or extra steps can change real expenditure. No calorimetry validation has been performed.
 
 ## Accuracy
 

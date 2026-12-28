@@ -86,7 +86,7 @@ struct IntegrationsView: View {
             .disabled(strava.busy)
         }
         .scrollContentBackground(.hidden)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Apps")
     }
 }

@@ -68,6 +68,67 @@ struct ActivityDay {
     }
 }
 
+/// Experimental kcal above rest, limited to the selected day's saved activity.
+struct ActiveEnergy {
+    let activeKcal: Double
+    let seconds: TimeInterval
+    let usedGPS: Bool
+
+    static let weightRange = 20.0...400.0
+    static let stepLengthRange = 0.2...1.5
+
+    // Only pass walking footfalls outside saved workout intervals. A step is half a stride.
+    static func walkingKcal(steps: Int, stepLengthMeters: Double, weightKg: Double) -> Double? {
+        guard steps > 0, weightRange.contains(weightKg), stepLengthRange.contains(stepLengthMeters) else { return nil }
+        return Double(steps) * stepLengthMeters / 1000 * weightKg * 0.5
+    }
+
+    static func workouts(on day: Date, records: [RunRecord], weightKg: Double, through now: Date = .now,
+                         calendar: Calendar = .current) -> ActiveEnergy? {
+        guard weightRange.contains(weightKg), let window = calendar.dateInterval(of: .day, for: day) else { return nil }
+        let sessions = records.filter { $0.end > window.start && $0.start < window.end && $0.end <= now && $0.valid }
+            .sorted { $0.start < $1.start }
+        var kcal = 0.0, seconds = 0.0
+        var usedGPS = false
+        var coveredUntil = window.start
+        for run in sessions {
+            let start = max(coveredUntil, run.start)
+            let end = min(window.end, run.end)
+            guard end > start else { continue }
+            coveredUntil = end
+            // Pause boundaries aren't stored. Allocate active time and energy proportionally.
+            let fraction = end.timeIntervalSince(start) / run.end.timeIntervalSince(run.start)
+            seconds += run.seconds * fraction
+            var remaining = run.seconds
+            // ACSM level-ground horizontal cost at ~5 kcal/L, only for sufficiently covered routes.
+            if let route = run.route, (run.sport == .walk || run.sport == .run),
+               route.coveredSeconds >= 0.8 * run.seconds,
+               (run.sport == .walk ? 0.8...1.7 : 2.2...7.5).contains(route.distanceMeters / route.coveredSeconds) {
+                kcal += fraction * weightKg * route.distanceMeters / 1000 * (run.sport == .walk ? 0.5 : 1)
+                remaining = max(0, remaining - route.coveredSeconds)
+                usedGPS = true
+            }
+            kcal += fraction * remaining / 60 * (met(run.sport) - 1) * 3.5 * weightKg / 200
+        }
+        guard seconds > 0, kcal.isFinite else { return nil }
+        return Self(activeKcal: kcal, seconds: seconds, usedGPS: usedGPS)
+    }
+
+    // 2024 Adult Compendium, representative intensities when pace is unknown.
+    private static func met(_ sport: WorkoutSport) -> Double {
+        switch sport {
+        case .walk: 3.8     // 17190
+        case .run: 7.5      // 12020
+        case .hike: 6       // 17080
+        case .cycling: 7    // 01014
+        case .strength: 3.5 // 02054
+        case .rowing: 5     // 02071
+        case .swim: 6       // 18310
+        case .yoga: 2.3     // 02150
+        }
+    }
+}
+
 extension DateInterval {
     func spansClockChange(in zone: TimeZone = .current) -> Bool {
         zone.secondsFromGMT(for: start) != zone.secondsFromGMT(for: end)
@@ -114,5 +175,35 @@ struct BedtimePlan {
         var style = Date.FormatStyle(date: .abbreviated, time: .shortened)
         style.timeZone = zone
         return "\(date.formatted(style)) \(zone.abbreviation(for: date) ?? zone.identifier)"
+    }
+}
+
+extension RunLog {
+    struct EnergyProfile: Codable, Equatable {
+        let kg: Double
+        let stepMeters: Double?
+        var valid: Bool {
+            ActiveEnergy.weightRange.contains(kg) && (stepMeters.map { ActiveEnergy.stepLengthRange.contains($0) } ?? true)
+        }
+    }
+
+    private var energyFile: URL { folder.appending(path: "active-energy-v1.json") }
+
+    func energyProfile() throws -> EnergyProfile? {
+        do {
+            let value = try JSONDecoder().decode(EnergyProfile.self, from: Data(contentsOf: energyFile))
+            guard value.valid else { throw Failure.invalid }
+            return value
+        } catch CocoaError.fileReadNoSuchFile { return nil }
+    }
+
+    func saveEnergyProfile(_ value: EnergyProfile?) throws {
+        guard let value else {
+            do { try FileManager.default.removeItem(at: energyFile) }
+            catch CocoaError.fileNoSuchFile {}
+            return
+        }
+        guard value.valid else { throw Failure.invalid }
+        try store(value, at: energyFile)
     }
 }

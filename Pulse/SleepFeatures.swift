@@ -106,8 +106,9 @@ struct SleepStagesPage: View {
     }
 }
 
-private struct ExperimentalStageReview: View {
+struct ExperimentalStageReview: View {
     let context: FeatureContext
+    var inline = false
     @Environment(Receiver.self) private var receiver: Receiver?
     @Environment(\.scenePhase) private var phase
     @State private var requested = false
@@ -122,26 +123,41 @@ private struct ExperimentalStageReview: View {
     }
 
     private var request: Request? {
-        guard requested, !context.sample, phase == .active, let receiver, !receiver.relaying,
+        guard inline || requested, !context.sample, phase == .active, let receiver, !receiver.relaying,
               let window = RateWindow.overnight(endingOn: context.day), window.end <= Date.now else { return nil }
         return Request(window: window, revision: receiver.archiveRevision, retry: retry)
     }
 
     var body: some View {
         let key = request
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Experimental stages", systemImage: "moon.stars.fill")
-                .font(.headline).foregroundStyle(Palette.sleep)
-            if let key, let result, result.key == key {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label("Sleep stages", systemImage: "moon.stars.fill").font(.subheadline.bold())
+                Spacer()
+                Text(context.sample ? "Sample" : "Experimental").font(.caption).foregroundStyle(Palette.secondaryText)
+            }.foregroundStyle(Palette.sleep)
+            if let sample = context.stages {
+                StagePlot(night: sample, breakdown: true)
+            } else if let key, let result, result.key == key {
                 if let night = result.timeline {
                     StagePlot(night: night, breakdown: true, pulse: result.pulse).id(key.window).privacySensitive()
-                    Text("Heart rate can suggest patterns, but it often confuses stages. These estimates don’t affect your scores.")
+                    if !inline {
+                        Text("Heart rate can suggest patterns, but it often confuses stages. These estimates don’t affect your scores.")
+                    }
                 } else {
                     Text("We need a complete sleep period with at least two hours of changing heart rate saved on your band. Your diary can’t fill missing readings.")
                 }
-                Button("Hide estimate") { requested = false }.frame(minHeight: 44)
+                if !inline { Button("Hide estimate") { requested = false }.frame(minHeight: 44) }
             } else if key != nil && !failed {
                 ProgressView("Reading your night…")
+            } else if inline {
+                if failed {
+                    Button("Couldn’t read band history. Try again") { retry.toggle() }.frame(minHeight: 44)
+                } else if let window = RateWindow.overnight(endingOn: context.day), window.end > Date.now {
+                    Text("Check after 8 AM for last night’s stages.").foregroundStyle(Palette.secondaryText)
+                } else {
+                    Text("Waiting for overnight band readings.").foregroundStyle(Palette.secondaryText)
+                }
             } else {
                 Text("Explore possible stages from your band’s saved heart rate. In our tests on public wrist data, we left 18% of eligible intervals blank. Of the rest, 61% matched lab labels. We haven’t tested this on your MG.")
                 if failed {
@@ -155,7 +171,14 @@ private struct ExperimentalStageReview: View {
                     }
                 }
             }
-            if let source = URL(string: "https://physionet.org/content/sleep-accel/1.0.0/") {
+            if inline, result?.timeline != nil {
+                DisclosureGroup("About these estimates") {
+                    Text("We estimate stages from heart rate. On public wrist data, 61% of classified intervals matched lab labels. We haven’t validated this on your MG. Stages don’t affect your scores.")
+                    if let source = URL(string: "https://physionet.org/content/sleep-accel/1.0.0/") {
+                        Link("Study data · Walch, PhysioNet", destination: source)
+                    }
+                }.font(.footnote).frame(minHeight: 44)
+            } else if !inline, let source = URL(string: "https://physionet.org/content/sleep-accel/1.0.0/") {
                 Link("Study data · Walch, PhysioNet", destination: source)
                     .font(.footnote).frame(minHeight: 44)
             }
@@ -268,7 +291,7 @@ private struct NightPulseChart: View {
             }
         }
         .inspectTime($cursor)
-        .frame(height: 132)
+        .frame(height: 108)
         .accessibilityLabel("Overnight heart rate, 30 second averages in beats per minute")
     }
 }
@@ -280,13 +303,13 @@ private struct StagePlot: View {
     var pulse: [NightPulsePoint] = []
     @State private var lanes = false
     @State private var focus: SleepTimeline.Stage?
-    @ScaledMetric(relativeTo: .caption) private var plotHeight = 184.0
+    @ScaledMetric(relativeTo: .caption) private var plotHeight = 154.0
     @State private var cursor: Date?
 
     var body: some View {
         let window = night.window
         let selected = cursor.flatMap { night.span(at: $0) }
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(focus?.rawValue ?? "Overnight").lifeCaption()
                     .foregroundStyle(focus?.color ?? .primary)
@@ -447,7 +470,7 @@ private struct StagePlot: View {
             .background(.primary.opacity(0.04))
             .clipShape(.rect(cornerRadius: 4))
         }
-        .frame(height: 13)
+        .frame(height: 10)
         .accessibilityHidden(true)
     }
 
@@ -464,7 +487,7 @@ private struct StagePlot: View {
         let unknown = duration == 0 && night.missing > 0
         let active = focus == stage
         return Button { select(stage) } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 3) {
                 HStack(spacing: 8) {
                     Image(systemName: active ? "largecircle.fill.circle" : "circle")
                         .foregroundStyle(active ? stage.color : Palette.secondaryText)
@@ -477,7 +500,7 @@ private struct StagePlot: View {
                 }
                 stageTrack(stage)
             }
-            .padding(.vertical, 7).frame(minHeight: 44)
+            .padding(.vertical, 4).frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

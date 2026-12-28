@@ -95,50 +95,32 @@ struct MetricDial: View {
         let label = metric == .strain ? score.formatted(.number.precision(.fractionLength(1))) : "\(Int(score))"
         let fraction = reduceMotion || revealed ? progress : 0
         return ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [Palette.night.opacity(0.86), metric.tint.opacity(0.11)],
-                                     center: .center, startRadius: 6, endRadius: large ? 114 : 52))
-            Canvas { context, size in
-                let radius = min(size.width, size.height) / 2
-                let count = metric == .strain ? 21 : 50
-                context.translateBy(x: size.width / 2, y: size.height / 2)
-                for tick in 0..<count {
-                    let major = tick.isMultiple(of: metric == .strain ? 7 : 5)
-                    var path = Path()
-                    path.move(to: CGPoint(x: 0, y: -radius + 1))
-                    path.addLine(to: CGPoint(x: 0, y: -radius + (major ? 6 : 3.5)))
-                    context.stroke(path, with: .color(metric.tint.opacity(major ? 0.92 : 0.5)), lineWidth: major ? 1.4 : 0.8)
-                    context.rotate(by: .degrees(360 / Double(count)))
-                }
-            }.accessibilityHidden(true)
+            if !large {
+                Circle().fill(Palette.night.opacity(0.68))
+            }
             ZStack {
-                Circle().stroke(metric.tint.opacity(0.16), lineWidth: stroke)
+                Circle().stroke(.primary.opacity(0.12), lineWidth: stroke)
                 if progress > 0 {
                     Circle().trim(from: 0, to: fraction)
-                        .stroke(AngularGradient(colors: [metric.tint.opacity(0.56), metric.tint, metric.tint],
-                                                center: .center, startAngle: .zero, endAngle: .degrees(360 * progress)),
-                                style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                        .stroke(metric.tint, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.55), value: fraction)
                 }
-            }.padding(8 + stroke / 2)
-            VStack(spacing: 5) {
-                if large {
-                    Image(systemName: symbol).font(.title3).foregroundStyle(metric.tint).accessibilityHidden(true)
-                }
+            }.padding((large ? 0 : 5) + stroke / 2)
+            VStack(spacing: large ? 7 : 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
                     Text(label)
-                        .font(.system(size: scoreSize * (large ? 2.4 : 1), weight: .semibold, design: .rounded))
+                        .font(.system(size: scoreSize * (large ? 2.6 : 1), weight: large ? .bold : .semibold, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(reduceMotion ? .identity : .numericText(value: score))
                         .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: score)
                     if metric != .strain {
-                        Text("%").font(large ? .headline : .footnote.weight(.semibold)).foregroundStyle(metric.tint)
+                        Text("%").font(large ? .title.bold() : .footnote.weight(.semibold))
                     }
                 }
                 .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, large ? 21 : 16)
                 if large {
-                    Text(metric.rawValue).lifeCaption().foregroundStyle(metric.tint)
+                    Text(metric.rawValue).font(.caption.bold()).tracking(1.5).textCase(.uppercase)
                         .lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, 24)
                 }
             }
@@ -252,7 +234,7 @@ struct MetricView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     scoreHeader
-                    factors.precisionPanel(tint: metric.tint)
+                    factors.padding(.horizontal, PrecisionLayout.panelInset).padding(.vertical, 5).precisionSurface()
                     if metric == .sleep, let scores {
                         SleepTimingWeek(score: scores)
                             .padding(.top, PrecisionLayout.sectionGap)
@@ -285,7 +267,7 @@ struct MetricView: View {
             if metric == .strain { coach }
         }
         .buttonStyle(.plain)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .task(id: phase == .active ? [revision, receiver.strainMaximum ?? 0, receiver.archiveRevision, receiver.relaying ? 1 : 0] : nil) {
             scores = nil
             breathing = nil
@@ -534,7 +516,7 @@ struct MetricView: View {
                   let usualLow = scores.usualBPM, let hrv = scores.current.variability, let usualHRV = scores.usualVariability {
             let pulseChange = Int(low.rounded()) - Int(usualLow.rounded())
             let hrvChange = Int(hrv.rounded()) - Int(usualHRV.rounded())
-            Text("Compared with \(scores.pulseNights) earlier nights in the past week, your overnight low was \(difference(pulseChange, unit: "bpm")) and your HRV was \(difference(hrvChange, unit: "ms")).")
+            Text("Your HRV was \(difference(hrvChange, unit: "ms")) and your overnight low was \(difference(pulseChange, unit: "bpm")).")
         } else if let scores, scores.current.hasPulse {
             Text("We have \(scores.pulseNights) of 3 earlier nights from the same source. Keep recording overnight.")
         } else {
@@ -548,9 +530,6 @@ struct MetricView: View {
 
     private var factors: some View {
         VStack(spacing: 0) {
-            Text(metric == .strain ? "Activity breakdown" : metric == .sleep ? "Sleep performance" : "Overnight signals")
-                .lifeCaption().frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 14).accessibilityAddTraits(.isHeader)
             switch metric {
             case .sleep:
                 factor("Estimated sleep", "moon.fill", duration(scores?.current.asleep),
@@ -575,22 +554,28 @@ struct MetricView: View {
                 Divider()
                 factor("High sleep stress", "gauge.with.dots.needle.33percent") { explainSleep("Sleep Stress") }
             case .recovery:
-                factor("Experimental HRV", "waveform.path.ecg", (scores?.current.variability ?? signal?.experimentalRMSSD).map { "\(Int($0.rounded())) ms" } ?? "--", color: Palette.action,
+                factor("Heart rate variability", "waveform.path.ecg", (scores?.current.variability ?? signal?.experimentalRMSSD).map { "\(Int($0.rounded())) ms" } ?? "--",
                        comparison: scores?.recovery == nil ? nil : scores?.usualVariability.map { "Usual \(Int($0.rounded())) ms" }) {
                     explain("Heart Rate Variability", "Froop estimates RMSSD from clear minutes of beat timing. Saved band intervals are read as milliseconds and live intervals as 1,024 ticks per second. Each comparison uses one source and may include awake time.", calibration: .hrv)
                 }
                 Divider()
-                factor("Overnight low", "heart.fill", (scores?.current.lowBPM ?? signal?.lowest?.average).map { "\(Int($0.rounded())) bpm" } ?? "--", color: Palette.heart,
+                factor("Overnight low", "heart", (scores?.current.lowBPM ?? signal?.lowest?.average).map { "\(Int($0.rounded())) bpm" } ?? "--",
                        comparison: scores?.recovery == nil ? nil : scores?.usualBPM.map { "Usual \(Int($0.rounded())) bpm" }) {
                     explain("Resting Heart Rate", "This is the lowest 15-minute average. Froop needs to know when you were asleep. Your lowest heart rate of the night can happen while you’re awake.", calibration: .restingHeartRate)
                 }
                 Divider()
-                factor("Breathing estimate", "lungs.fill", breathing.map { "\($0.rate.formatted(.number.precision(.fractionLength(1)))) br/min" } ?? "--", color: Palette.activity) {
+                factor("Respiratory rate", "lungs", breathing.map { "\($0.rate.formatted(.number.precision(.fractionLength(1)))) br/min" } ?? "--") {
                     explain("Respiratory Rate", breathing.map { $0.source + " · " + $0.explanation }
                             ?? "We need at least three agreeing minutes of overnight beat timing.", calibration: .respiratoryRate)
                 }
                 Divider()
-                factor("Sleep estimate", "moon.fill", scores?.sleep.map { "\($0)%" } ?? "--", color: Palette.sleep) { milestone = .sleep }
+                factor("Sleep score", "moon", scores?.sleep.map { "\($0)%" } ?? "--") { milestone = .sleep }
+                if let scores, scores.recovery != nil {
+                    Text("Usual values · Median of \(scores.pulseNights) earlier nights in the past week")
+                        .font(.caption).foregroundStyle(Palette.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, 8)
+                }
             case .strain:
                 factor("Heart rate zones 1–3", "heart.text.square", duration(day?.coverage.zoneGroups?.lower)) { zones = true }
                 Divider()
@@ -603,17 +588,17 @@ struct MetricView: View {
         }
     }
 
-    private func factor(_ label: String, _ icon: String, _ value: String = "--", color: Color? = nil, comparison: String? = nil,
+    private func factor(_ label: String, _ icon: String, _ value: String = "--", comparison: String? = nil,
                         action: @escaping () -> Void) -> some View {
         let stacked = type.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
         return Button(action: action) {
             HStack(spacing: 10) {
                 if !stacked {
-                    Image(systemName: icon).foregroundStyle(color ?? metric.tint).frame(width: 22)
+                    Image(systemName: icon).font(.body).foregroundStyle(Palette.secondaryText).frame(width: 22)
                 }
                 layout {
-                    Text(label).font(.subheadline.weight(.semibold))
+                    Text(label).font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if value != "--" {
                         VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
@@ -627,7 +612,7 @@ struct MetricView: View {
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.secondaryText)
             }
             .multilineTextAlignment(.leading)
-            .padding(.vertical, 10).frame(minHeight: 52).contentShape(Rectangle())
+            .padding(.vertical, 5).frame(minHeight: 46).contentShape(Rectangle())
         }
         .accessibilityLabel(label)
         .accessibilityValue(value == "--" ? "Unavailable" : [value, comparison].compactMap { $0 }.joined(separator: ", "))

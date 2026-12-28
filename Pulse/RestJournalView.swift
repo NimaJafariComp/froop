@@ -42,7 +42,7 @@ struct RestJournalView: View {
             }
             .padding(16)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Bedtimes & naps")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -96,8 +96,8 @@ struct RestJournalView: View {
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
         }
-        .padding(16)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+        .padding(PrecisionLayout.panelInset)
+        .precisionSurface()
         .accessibilityElement(children: .combine)
     }
 
@@ -109,8 +109,8 @@ struct RestJournalView: View {
             Text("Average change across \(schedule.pairs) \(schedule.pairs == 1 ? "pair" : "pairs") of consecutive wake dates. Uses local times in the week ending on your latest entry for main rest.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
-        .padding(16)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+        .padding(PrecisionLayout.panelInset)
+        .precisionSurface()
     }
 }
 
@@ -135,8 +135,8 @@ struct RestDetail: View {
                 if let minutes = entry.awakeMinutes {
                     LabeledContent("Awake after falling asleep", value: "\(minutes) min")
                     SleepDiaryEstimate(entry: entry)
-                        .padding(16)
-                        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+                        .padding(PrecisionLayout.panelInset)
+                        .precisionSurface()
                 }
                 Text("Your times appear in \(TimeZone.current.identifier.replacingOccurrences(of: "_", with: " ")). Heart rate comes from your MG.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -146,7 +146,7 @@ struct RestDetail: View {
             }
             .padding(16)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Rest details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Edit") { edit = entry } }
@@ -210,7 +210,7 @@ struct DiaryBreakdown: View {
                 }
             }
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .privacySensitive()
     }
 }

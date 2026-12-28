@@ -266,7 +266,7 @@ struct CoachView: View {
             LifeHeader(title: "Froop Coach", close: { dismiss() })
             ScrollViewReader { reader in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: PrecisionLayout.sectionGap) {
                         if coach.connected { conversation } else { introduction }
                         if let message = coach.failure {
                             Label(message, systemImage: "exclamationmark.circle").font(.callout)
@@ -313,7 +313,7 @@ struct CoachView: View {
     }
 
     private var introduction: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: PrecisionLayout.sectionGap) {
             CoachMark(engaged: coach.busy)
             Text("What stands out today?").font(.title.bold())
             Text("Get a short briefing, compare nights or ask how to plan your next workout.")

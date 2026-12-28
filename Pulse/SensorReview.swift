@@ -3230,6 +3230,7 @@ extension LiveDatabase {
     }
 
     struct StepHour: Sendable {
+        var outsideWorkout = 0
         let start: Date
         var change: Int?
         var seconds = 0
@@ -3271,7 +3272,8 @@ extension LiveDatabase {
         }
     }
 
-    func stepHours(on date: Date, through now: Date, calendar: Calendar = .current) throws -> [StepHour] {
+    func stepHours(on date: Date, through now: Date, calendar: Calendar = .current,
+                   excluding workouts: [DateInterval] = []) throws -> [StepHour] {
         guard let day = calendar.dateInterval(of: .day, for: date), day.start < now else { return [] }
         let window = DateInterval(start: day.start, end: min(now, day.end))
         var hours = (0..<Int(ceil(window.duration / 3600))).map {
@@ -3322,6 +3324,14 @@ extension LiveDatabase {
         func hour(_ second: UInt32) -> Int { Int(Double(second) - day.start.timeIntervalSince1970 - 1) / 3600 }
         for (second, rise) in live.changes where live.valid(second) {
             let i = hour(second)
+            // A counter delta covers the second ending at this band timestamp.
+            // Exclude even partial overlap while preserving the full steps display.
+            if rise > 0, let phase = live.bodies[second]?.phase {
+                let end = Date(timeIntervalSince1970: Double(second) + Double(phase) / 32768)
+                if !workouts.contains(where: { $0.start < end && $0.end > end.addingTimeInterval(-1) }) {
+                    hours[i].outsideWorkout += rise
+                }
+            }
             hours[i].change = (hours[i].change ?? 0) + rise
             hours[i].seconds += 1
         }

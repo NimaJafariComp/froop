@@ -59,8 +59,8 @@ struct LifeBackdrop: View {
 
     var body: some View {
         LinearGradient(stops: [
-            .init(color: timeline ? Palette.plum : Palette.upper.opacity(0.45), location: 0),
-            .init(color: Palette.night, location: timeline ? 0.40 : 0.56)
+            .init(color: timeline ? Palette.plum : Palette.upper.opacity(0.84), location: 0),
+            .init(color: Palette.night, location: timeline ? 0.40 : 0.78)
         ], startPoint: .top, endPoint: .bottom)
         .background(Palette.night)
         .ignoresSafeArea()

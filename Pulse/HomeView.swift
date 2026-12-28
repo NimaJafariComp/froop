@@ -79,7 +79,7 @@ struct HomeView: View {
                                 }
                                 .id([revision, zoneRevision, maximum ?? 0])
                             if active, layout?.visible.contains(.activity) == true {
-                                DailyActivityStrip(date: date, day: day, failed: failed, openActivity: openActivity, receiver: receiver)
+                                DailyActivityStrip(date: date, day: day, records: history, failed: failed, openActivity: openActivity, receiver: receiver)
                             }
                             if offset == 0, showInputs {
                                 CoachTodayCard { coach = true }
@@ -930,7 +930,7 @@ private struct DashboardCalendar: View {
                     dismiss()
                 }.frame(minHeight: 44)
             }
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle("Choose day")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

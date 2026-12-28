@@ -41,7 +41,7 @@ struct WorkoutDetail: View {
                 }
                 .padding(.horizontal, PrecisionLayout.margin).padding(.vertical, 12)
             }
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle("Workout details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

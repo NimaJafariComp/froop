@@ -43,7 +43,7 @@ struct BehaviorJournalView: View {
                     }
                     .scrollDismissesKeyboard(.interactively)
                     .scrollContentBackground(.hidden)
-                    .background(Palette.night)
+                    .background { LifeBackdrop() }
                 } else {
                     ContentUnavailableView("Journal unavailable", systemImage: "lock",
                         description: Text("Unlock this iPhone and reopen the journal."))
@@ -146,7 +146,7 @@ struct BehaviorJournalView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .listStyle(.plain)
         .navigationTitle("Journal calendar")
     }
@@ -319,7 +319,7 @@ private struct QuestionEditor: View {
                 if !issue.isEmpty { Text(issue).foregroundStyle(.orange) }
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle(draft.original == nil ? "New question" : "Edit question")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

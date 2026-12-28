@@ -24,9 +24,9 @@ Retain the five roots Today, Activity, Sleep, Health and More. Native navigation
 
 | Name | Dark | Light | Increased contrast dark | Increased contrast light |
 | --- | --- | --- | --- | --- |
-| Canvas | #0F1014 | #EFF2F7 | #000000 | #F5F7FB |
-| Surface | #1D2026 | #FFFFFF | #101820 | #FFFFFF |
-| Raised | #292D35 | #E4E7EF | #18232D | #DDE6EF |
+| Canvas | #101518 | #EFF2F7 | #000000 | #F5F7FB |
+| Surface | #20272B | #FFFFFF | #101820 | #FFFFFF |
+| Raised | #283139 | #E4E7EF | #18232D | #DDE6EF |
 | Support | #A5AAAE | #4B5869 | #D7E5EF | #1D2A36 |
 | Action | #B1F006 | #446500 | #C7FF40 | #324A00 |
 | FilledControl | #466500 | #466500 | #2D4800 | #2D4800 |
@@ -52,7 +52,7 @@ Use the SF system font. Keep tabular digits and align values with units on their
 | Row and summary | Headline or subheadline semibold, body or subheadline regular | Sentence case. Wrap explanatory text |
 | Eyebrow and metadata | Caption2 bold, tracking 1.1 pt for short uppercase labels. Footnote or caption for metadata | Preserve units and accessibility labels. Avoid uppercase paragraphs |
 
-Use 20 pt outer margins on custom pages, 16 pt panel padding and continuous 16 pt corners. Use 4–6 pt inside a label group, 8–12 pt between related rows, 14 pt between dashboard sections and 20–28 pt between major blocks. A workout capsule is at least 52 pt high. Buttons have a minimum 44 × 44 pt target. Preserve native safe areas and scrolling at all sizes. Do not shrink a paragraph to fit a single line.
+Use 20 pt outer margins on custom pages, 14 pt horizontal and 9 pt vertical panel padding and continuous 14 pt corners. Use 4–6 pt inside a label group, 8–12 pt between related rows, 11 pt between dashboard sections and 20–28 pt between major blocks. A workout capsule is at least 52 pt high. Buttons have a minimum 44 × 44 pt target. Preserve native safe areas and scrolling at all sizes. Do not shrink a paragraph to fit a single line.
 
 ## Charts and states
 

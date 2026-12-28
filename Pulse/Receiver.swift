@@ -39,6 +39,7 @@ final class Receiver: NSObject, @preconcurrency CBCentralManagerDelegate, @preco
     // Opt-in measured maximum for this app session. Never inferred from a peak.
     var strainMaximum: Int?
     let sensors = SensorLink()
+    var energyRevision = 0
     var archiveRevision: Int { recorder.recoveryRevision + sensors.historyRevision }
     var run: RunTimer?
     var routeTracker: RouteTracker?

@@ -38,8 +38,8 @@ struct FITReview: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-                    .background(Palette.forest, in: RoundedRectangle(cornerRadius: 22))
+                    .padding(PrecisionLayout.panelInset)
+                    .precisionSurface()
                     if let issue {
                         Label(issue, systemImage: "exclamationmark.triangle")
                     }
@@ -70,7 +70,7 @@ struct FITReview: View {
                 }
                 .padding()
             }
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle("Workout file")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }

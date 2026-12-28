@@ -66,7 +66,7 @@ extension CalibrationTimeline.Feature {
         case .steps:
             "Your MG estimates steps from wrist movement."
         case .calories:
-            "Calories estimate energy used at rest and during activity."
+            "Active calories estimate energy used above rest in saved workouts and recorded walking."
         case .vo2Max:
             "VO₂ max estimates how much oxygen you can use during intense exercise."
         case .sleepDetection:

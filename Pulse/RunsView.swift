@@ -293,7 +293,7 @@ struct RunsView: View {
             .listRowBackground(Palette.night)
         }
         .scrollContentBackground(.hidden)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .privacySensitive()
         .listStyle(.plain)
     }

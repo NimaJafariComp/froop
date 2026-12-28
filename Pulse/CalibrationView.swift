@@ -177,7 +177,7 @@ struct CalibrationView: View {
                 } else {
                     Text(group.rawValue).font(.headline).accessibilityAddTraits(.isHeader)
                     rows(ordered).padding(.horizontal, 14)
-                        .background(Palette.forest, in: RoundedRectangle(cornerRadius: PrecisionLayout.panelRadius))
+                        .precisionSurface()
                 }
             }
         }

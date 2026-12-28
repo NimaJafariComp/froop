@@ -93,7 +93,7 @@ struct RecordedRunView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle(original == nil ? "Past workout" : "Edit times")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

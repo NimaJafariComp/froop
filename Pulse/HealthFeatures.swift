@@ -721,7 +721,7 @@ struct MonitorReview: View {
                     if exceptionsOnly && outside.isEmpty { note("No changes among the assessed measurements.") }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 4)
-                .background(Palette.forest, in: RoundedRectangle(cornerRadius: PrecisionLayout.panelRadius))
+                .precisionSurface()
             }
             if !assessed.isEmpty && (!exceptionsOnly || !outside.isEmpty) {
                 note("Dots show this night. Lines show seven nights.")
@@ -813,7 +813,7 @@ struct RecoveryReview: View {
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 4)
-                    .background(Palette.forest, in: RoundedRectangle(cornerRadius: PrecisionLayout.panelRadius))
+                    .precisionSurface()
                 } else if let input = history?[date]?.current, input.hasPulse,
                           let ms = input.variability, let bpm = input.lowBPM {
                     VStack(alignment: .leading, spacing: 12) {

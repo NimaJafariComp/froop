@@ -108,7 +108,7 @@ struct StrengthView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle("Weight training")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -226,7 +226,7 @@ private struct SetEditor: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle(draft.original == nil ? "Add set" : "Edit set")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -303,7 +303,7 @@ private struct ExerciseProgress: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Exercise history")
         .navigationBarTitleDisplayMode(.inline)
     }

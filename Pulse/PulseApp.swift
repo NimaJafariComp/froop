@@ -172,7 +172,7 @@ private struct Monitor: View {
             .padding(.horizontal, PrecisionLayout.margin)
             .padding(.bottom, 24)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Live")
     }
 

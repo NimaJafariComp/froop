@@ -141,7 +141,7 @@ struct SensorView: View {
             }
             .padding(PrecisionLayout.margin)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("MG signals")
         .sheet(isPresented: $history) { RecordingHistory(recorder: receiver.recorder) }
         .privacySensitive()
@@ -261,7 +261,7 @@ struct SavedSensors: View {
             }
             .padding(PrecisionLayout.margin)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Saved MG signals")
         .navigationBarTitleDisplayMode(.inline)
         .privacySensitive()
@@ -394,7 +394,7 @@ struct SavedBandReadings: View {
                 }
             }.padding(PrecisionLayout.margin)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Band history")
         .navigationBarTitleDisplayMode(.inline)
         .privacySensitive()

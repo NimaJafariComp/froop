@@ -17,9 +17,9 @@ enum Palette {
 
 enum PrecisionLayout {
     static let margin: CGFloat = 20
-    static let panelInset: CGFloat = 16
-    static let panelRadius: CGFloat = 20
-    static let sectionGap: CGFloat = 14
+    static let panelInset: CGFloat = 14
+    static let panelRadius: CGFloat = 14
+    static let sectionGap: CGFloat = 11
     static let dockClearance: CGFloat = 78
 }
 
@@ -54,7 +54,8 @@ struct PrecisionValue: View {
 
 extension View {
     func precisionPanel(tint: Color = .clear) -> some View {
-        padding(PrecisionLayout.panelInset)
+        padding(.horizontal, PrecisionLayout.panelInset)
+            .padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
             .precisionSurface(tint: tint)
     }
@@ -67,22 +68,20 @@ extension View {
 private struct PanelSurface: View {
     let tint: Color
     let radius: CGFloat
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var solid
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(Palette.forest)
+        let followsBackdrop = scheme == .dark && !solid && contrast == .standard
+        shape.fill(followsBackdrop ? Color.white.opacity(0.055) : Palette.forest)
             .overlay {
-                if !solid && contrast == .standard {
-                    shape.fill(LinearGradient(colors: [tint.opacity(0.105), .clear, .black.opacity(0.035)],
-                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                if contrast == .increased {
+                    shape.strokeBorder(.primary.opacity(0.5), lineWidth: 1)
+                } else if !solid {
+                    shape.fill(tint.opacity(0.012))
                 }
-            }
-            .overlay {
-                shape.strokeBorder(LinearGradient(colors: [.primary.opacity(contrast == .increased ? 0.5 : 0.13),
-                                                          .primary.opacity(contrast == .increased ? 0.32 : 0.035)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
             }
             .allowsHitTesting(false)
     }

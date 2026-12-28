@@ -95,7 +95,7 @@ struct BandDataView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Band data")
         .privacySensitive()
         .sheet(isPresented: $history) { RecordingHistory(recorder: recorder) }
@@ -135,8 +135,8 @@ struct BandDataView: View {
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .monospacedDigit()
-        .padding(16)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+        .padding(PrecisionLayout.panelInset)
+        .precisionSurface()
     }
 
     private var source: some View {
@@ -177,8 +177,8 @@ struct BandDataView: View {
             LabeledContent("With beat intervals", value: "\(item.withRR)")
             LabeledContent("Recording breaks", value: "\(item.breaks)")
         }
-        .padding(20)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 22))
+        .padding(PrecisionLayout.panelInset)
+        .precisionSurface()
     }
 }
 
@@ -274,7 +274,7 @@ struct BandTrends: View {
             .padding()
             .padding(.bottom, PrecisionLayout.dockClearance)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Heart rate trends")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -409,6 +409,6 @@ struct BandTrends: View {
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding()
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 18))
+        .precisionSurface()
     }
 }

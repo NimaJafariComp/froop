@@ -105,7 +105,7 @@ struct RestEditor: View {
             .disabled(saving != nil)
             .scrollDismissesKeyboard(.interactively)
             .scrollContentBackground(.hidden)
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle(original == nil ? "Log rest" : "Edit rest")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

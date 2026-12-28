@@ -2,8 +2,54 @@ import Foundation
 
 @main
 struct RunLogCheck {
+    private static func checkActiveEnergy(effort: RunEffort) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = Date(timeIntervalSince1970: 86400)
+        let walk = RunRecord(start: midnight - 1800, end: midnight + 1800, seconds: 1800,
+                             source: .timer, effort: effort).labeled(.walk)
+        func estimate(_ records: [RunRecord], kg: Double = 70) -> ActiveEnergy? {
+            ActiveEnergy.workouts(on: midnight, records: records, weightKg: kg,
+                                  through: midnight + 3600, calendar: calendar)
+        }
+        precondition(estimate([]) == nil && estimate([walk], kg: .nan) == nil)
+        let clipped = estimate([walk, walk])!
+        precondition(clipped.seconds == 900 && abs(clipped.activeKcal - 51.45) < 0.0001 && !clipped.usedGPS)
+        precondition(ActiveEnergy.walkingKcal(steps: 2000, stepLengthMeters: 0.75, weightKg: 70) == 52.5)
+        precondition(ActiveEnergy.walkingKcal(steps: 0, stepLengthMeters: 0.75, weightKg: 70) == nil)
+        precondition(ActiveEnergy.walkingKcal(steps: 10, stepLengthMeters: .infinity, weightKg: 70) == nil)
+
+        var route = WorkoutRoute()
+        for i in 0...6 {
+            let t = Double(i) * 10
+            route.add(elapsed: t, latitude: 0, longitude: Double(i) * 0.00012,
+                      horizontalAccuracy: 1, receivedElapsed: t)
+        }
+        let start = walk.end
+        var routed = RunRecord(start: start, end: start + 60, seconds: 60,
+                               source: .timer, effort: effort, route: route).labeled(.walk)
+        let gps = estimate([routed])!
+        precondition(gps.usedGPS && abs(gps.activeKcal - 0.5 * 70 * route.distanceMeters / 1000) < 0.0001)
+        precondition(estimate([routed, walk])?.seconds == 960)
+        routed.route?.trim(to: 10)
+        precondition(estimate([routed])?.usedGPS == false)
+        precondition(ActiveEnergy.workouts(on: start, records: [routed], weightKg: 70,
+                                           through: start + 30, calendar: calendar) == nil)
+    }
+
     private static func checkRoutes(folder: URL, start: Date) throws {
         let log = RunLog(folder: folder)
+        let settings = RunLog.EnergyProfile(kg: 72, stepMeters: 0.74)
+        try log.saveEnergyProfile(settings)
+        let storedProfile = try log.energyProfile()
+        precondition(storedProfile == settings)
+        do {
+            try log.saveEnergyProfile(.init(kg: -1, stepMeters: nil))
+            preconditionFailure("Invalid weight accepted")
+        } catch RunLog.Failure.invalid {}
+        try log.saveEnergyProfile(nil)
+        let removed = try log.energyProfile()
+        precondition(removed == nil)
         let clock = ContinuousClock.now
         precondition(RunTimer().route == nil && RunTimer(sport: .strength, trackRoute: true).route == nil)
         var timer = RunTimer(date: start, at: clock, trackRoute: true)
@@ -292,6 +338,7 @@ struct RunLogCheck {
         precondition(timer.elapsed(at: now + .seconds(90)) == .seconds(75))
         timer.pause(at: now + .seconds(100))
         let entry = timer.summary!
+        checkActiveEnergy(effort: entry.effort!)
         precondition(entry.seconds == 85 && entry.end == base.addingTimeInterval(100))
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

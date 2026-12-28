@@ -87,7 +87,7 @@ struct HomeLayoutEditor: View {
             }
             .environment(\.editMode, .constant(.active))
             .scrollContentBackground(.hidden)
-            .background(Palette.night)
+            .background { LifeBackdrop() }
             .navigationTitle("Customize Today")
             .onAppear { style = appearance }
             .navigationBarTitleDisplayMode(.inline)

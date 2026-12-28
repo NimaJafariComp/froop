@@ -271,7 +271,7 @@ private struct HealthPulseDay: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: PrecisionLayout.sectionGap) {
                 let picker = DatePicker("Day", selection: $date, in: ...max(date, .now), displayedComponents: .date)
                 if type.isAccessibilitySize {
                     picker.labelsHidden().accessibilityLabel("Day")
@@ -304,7 +304,7 @@ private struct HealthPulseDay: View {
             .padding(.horizontal, 18).padding(.vertical, 12)
         }
         .navigationTitle("Heart rate").navigationBarTitleDisplayMode(.inline)
-        .background(Palette.night)
+        .background { LifeBackdrop() }
     }
 
     private func recorded(_ day: DateInterval, through date: Date?) -> some View {
@@ -394,7 +394,7 @@ private struct RecoveryWeek: View {
             }
         }
         .padding(.vertical, 16).padding(.horizontal, 12)
-        .background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+        .precisionSurface()
     }
 }
 
@@ -735,7 +735,7 @@ private struct VitalSigns: View {
             }
             .padding(.horizontal, 21).padding(.top, 12).padding(.bottom, 22)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle("Health Monitor").navigationBarTitleDisplayMode(.inline)
     }
 
@@ -813,7 +813,7 @@ private struct VitalDetail: View {
         let current = result?.request == request ? result : nil
         let estimate = current?.estimate
         return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: PrecisionLayout.sectionGap) {
                 let readout = type >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                     : AnyLayout(HStackLayout(spacing: 12))
                 readout {
@@ -905,7 +905,7 @@ private struct VitalDetail: View {
             }
             .padding(.horizontal, 21).padding(.top, 12).padding(.bottom, PrecisionLayout.dockClearance)
         }
-        .background(Palette.night)
+        .background { LifeBackdrop() }
         .navigationTitle(vital.name).navigationBarTitleDisplayMode(.inline)
         .task(id: request) {
             result = nil
@@ -1041,7 +1041,7 @@ private struct HealthGroupView: View {
             }
             .frame(minHeight: 44)
         }
-        .padding(16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+        .padding(PrecisionLayout.panelInset).precisionSurface()
     }
 }
 
@@ -1084,7 +1084,7 @@ private struct HealthspanView: View {
                     }
                 }
                 .padding(.horizontal, 17).padding(.top, 17).padding(.bottom, 6)
-                .background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+                .precisionSurface()
                 if visible {
                     TimelineView(.periodic(from: .now, by: 60)) { clock in
                         contributors(through: clock.date)
@@ -1097,7 +1097,7 @@ private struct HealthspanView: View {
                     NavigationLink("Labs & care", value: HealthOverview.Page.group(.care)).frame(minHeight: 44)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+                .padding(PrecisionLayout.panelInset).precisionSurface()
             }
             .padding(16)
         }
@@ -1137,7 +1137,7 @@ private struct HealthspanView: View {
                     ProgressView("Reading workouts…")
                 }
             }
-            .padding(16).background(Palette.forest, in: RoundedRectangle(cornerRadius: 16))
+            .padding(PrecisionLayout.panelInset).precisionSurface()
             .task(id: phase == .active && !receiver.relaying && !FeatureContext(day: now).sample
                   ? Request(nights: nights, revision: receiver.archiveRevision)
                   : nil) {

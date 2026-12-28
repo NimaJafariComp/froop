@@ -74,8 +74,8 @@ struct ActivityFeatures: View {
             FeatureRow(31, "Steps", "shoeprints.fill", "Hourly band readings") {
                 BandStepsPage(context: context)
             }
-            FeatureRow(32, "Energy", "flame", "Active and total energy") {
-                FeaturePage("Energy", context: context) { EnergyReview(energy: input.energy) }
+            FeatureRow(32, "Active calories", "flame", "Saved workouts and walking") {
+                EnergyPage(context: context)
             }
             FeatureRow(33, "Aerobic capacity", "lungs", "Review VO₂ max by source") {
                 FeaturePage("Aerobic capacity", context: context) {
@@ -821,9 +821,183 @@ struct TargetReview: View {
     }
 }
 
+private struct DayEnergy {
+    let workout: ActiveEnergy?
+    let walking: Double?
+    let steps: Int
+
+    init(date: Date, records: [RunRecord], hours: [LiveDatabase.StepHour], profile: RunLog.EnergyProfile) {
+        workout = ActiveEnergy.workouts(on: date, records: records, weightKg: profile.kg)
+        let count = hours.reduce(0) { $0 + $1.outsideWorkout }
+        steps = count
+        walking = profile.stepMeters.flatMap {
+            ActiveEnergy.walkingKcal(steps: count, stepLengthMeters: $0, weightKg: profile.kg)
+        }
+    }
+
+    var kcal: Double? {
+        guard workout != nil || walking != nil else { return nil }
+        return (workout?.activeKcal ?? 0) + (walking ?? 0)
+    }
+
+    static func intervals(_ records: [RunRecord], on date: Date) -> [DateInterval] {
+        guard let day = Calendar.current.dateInterval(of: .day, for: date) else { return [] }
+        return records.compactMap { item in
+            guard item.start < day.end, item.end > day.start, item.end <= .now, item.valid else { return nil }
+            return DateInterval(start: item.start, end: item.end)
+        }
+    }
+}
+
+private struct EnergyPage: View {
+    let context: FeatureContext
+    @Environment(Receiver.self) private var receiver: Receiver?
+    @State private var profile: RunLog.EnergyProfile?
+    @State private var records: [RunRecord]?
+    @State private var failed = false
+    @State private var editing = false
+
+    var body: some View {
+        if context.sample {
+            FeaturePage("Energy", context: context) {
+                EnergyReview(energy: ActivityPreview.display(for: context).energy)
+            }
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(context.day, format: .dateTime.weekday(.wide).month().day()).font(.subheadline)
+                    if failed {
+                        Button("Couldn’t load your activity. Try again", action: load)
+                    } else if let records {
+                        if let profile, let receiver {
+                            if profile.stepMeters == nil || receiver.relaying {
+                                result(records, [], profile)
+                            } else {
+                                StepReadings(day: context.day, receiver: receiver,
+                                             exclusions: DayEnergy.intervals(records, on: context.day)) { hours, _ in
+                                    result(records, hours, profile)
+                                }
+                            }
+                        } else {
+                            Text("Add your weight to estimate calories from saved workouts. Add your step length to include walking outside workouts.")
+                        }
+                        Button(profile == nil ? "Set up active calories" : "Edit weight and step length") { editing = true }
+                            .buttonStyle(.bordered).frame(minHeight: 44)
+                        ActivityNote("Estimates use your current settings for every date. Your weight and step length stay on this iPhone.")
+                    } else {
+                        ProgressView()
+                    }
+                }.padding(PrecisionLayout.margin).padding(.bottom, PrecisionLayout.dockClearance)
+            }
+            .background { LifeBackdrop() }.navigationTitle("Active calories").navigationBarTitleDisplayMode(.inline)
+            .privacySensitive().onAppear(perform: load)
+            .sheet(isPresented: $editing) {
+                EnergySettings(profile: profile) {
+                    receiver?.energyRevision += 1
+                    load()
+                }
+            }
+        }
+    }
+
+    private func load() {
+        do {
+            let log = RunLog()
+            records = try log.read()
+            profile = try log.energyProfile()
+            failed = false
+        } catch { failed = true }
+    }
+
+    private func result(_ records: [RunRecord], _ hours: [LiveDatabase.StepHour], _ profile: RunLog.EnergyProfile) -> some View {
+        let day = DayEnergy(date: context.day, records: records, hours: hours, profile: profile)
+        return ActivityPanel("Estimated active energy") {
+            if let kcal = day.kcal {
+                PrecisionValue(value: kcal.formatted(.number.precision(.fractionLength(0))), unit: "kcal", size: 40)
+                ReviewBar(from: 0, to: (day.workout?.activeKcal ?? 0) / kcal, color: Palette.activity)
+                if let workout = day.workout {
+                    LabeledContent("Workouts · \(NightWindow.duration(workout.seconds))", value: "\(Int(workout.activeKcal.rounded())) kcal")
+                    ActivityNote(workout.usedGPS ? "Uses GPS distance for qualifying walks and runs, and activity type and time for the rest." : "Based on your weight, activity type and time in saved workouts.")
+                }
+                if let walking = day.walking {
+                    LabeledContent("Walking · \(day.steps.formatted()) steps", value: "\(Int(walking.rounded())) kcal")
+                    ActivityNote("Only recorded steps outside workout times count here. We treat them as level walking.")
+                }
+            } else {
+                Text("No estimate for this day").font(.headline)
+                ActivityNote("Save a workout or record steps with your band. Missing time doesn’t count as zero.")
+            }
+            if profile.stepMeters == nil {
+                ActivityNote("Add your step length to include walking outside workouts.")
+            } else if hours.allSatisfy({ $0.seconds == 0 }) {
+                ActivityNote("No live step readings available. Stored movement isn’t counted as steps.")
+            }
+            ActivityNote("Experimental · Excludes resting energy and unrecorded activity.")
+        }
+    }
+}
+
+private struct EnergySettings: View {
+    let profile: RunLog.EnergyProfile?
+    let saved: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var pounds = false
+    @State private var weight: Double?
+    @State private var length: Double?
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Weight") {
+                    Picker("Units", selection: $pounds) {
+                        Text("kg").tag(false)
+                        Text("lb").tag(true)
+                    }.pickerStyle(.segmented)
+                    .onChange(of: pounds) { _, lb in
+                        weight = weight.map { lb ? $0 / 0.45359237 : $0 * 0.45359237 }
+                    }
+                    TextField(pounds ? "Weight in pounds" : "Weight in kilograms", value: $weight, format: .number)
+                        .keyboardType(.decimalPad)
+                }
+                Section {
+                    TextField("Step length in cm (optional)", value: $length, format: .number)
+                        .keyboardType(.decimalPad)
+                } header: {
+                    Text("Walking outside workouts")
+                } footer: {
+                    Text("Walk 10 normal steps. Divide the distance in centimeters by 10. Leave this blank for workouts only.")
+                }
+                if failed { Text("Couldn’t save your settings. Try again.").foregroundStyle(Palette.heart) }
+                if profile != nil {
+                    Button("Remove calorie settings", role: .destructive) { save(nil) }
+                }
+            }
+            .navigationTitle("Active calories").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    let input = RunLog.EnergyProfile(kg: (weight ?? 0) * (pounds ? 0.45359237 : 1), stepMeters: length.map { $0 / 100 })
+                    Button("Save") { save(input) }.disabled(!input.valid)
+                }
+            }
+            .onAppear { weight = profile?.kg; length = profile?.stepMeters.map { $0 * 100 } }
+        }
+    }
+
+    private func save(_ value: RunLog.EnergyProfile?) {
+        do {
+            try RunLog().saveEnergyProfile(value)
+            saved()
+            dismiss()
+        } catch { failed = true }
+    }
+}
+
 struct DailyActivityStrip: View {
     let date: Date
     let day: ActivityDay
+    let records: [RunRecord]
     let failed: Bool
     let openActivity: () -> Void
     let receiver: Receiver
@@ -831,14 +1005,35 @@ struct DailyActivityStrip: View {
     @State private var stepsOpen = false
     @State private var energyOpen = false
 
+    @State private var profile: RunLog.EnergyProfile?
+
     var body: some View {
         let context = FeatureContext(day: date)
+        Group {
+            if context.sample || receiver.relaying {
+                panel(context, hours: [], count: nil)
+            } else {
+                StepReadings(day: date, receiver: receiver, compact: true,
+                             exclusions: DayEnergy.intervals(records, on: date)) { hours, totals in
+                    panel(context, hours: hours, count: totals.live)
+                }
+            }
+        }
+        .task(id: receiver.energyRevision) {
+            profile = context.sample ? nil : try? RunLog().energyProfile()
+        }
+    }
+
+    private func panel(_ context: FeatureContext, hours: [LiveDatabase.StepHour], count: Int?) -> some View {
+        let kcal = failed || receiver.relaying ? nil : profile.flatMap {
+            DayEnergy(date: date, records: records, hours: hours, profile: $0).kcal
+        }
         let preview = ActivityPreview.display(for: context)
         let meters = failed ? nil : day.runs.compactMap { $0.route?.distanceMeters }.reduce(0, +)
         let seconds = failed ? nil : day.runs.reduce(0) { $0 + $1.seconds }
         let distance = context.sample ? (context.gaps ? nil : 5240.0) : meters
         let duration = context.sample ? preview.workout?.activeSeconds : seconds
-        VStack(spacing: 10) {
+        return VStack(spacing: 6) {
             Button(action: openActivity) {
                 HStack {
                     Text("Daily activity").font(.subheadline.bold())
@@ -857,16 +1052,12 @@ struct DailyActivityStrip: View {
                             return nil
                         }.reduce(0, +)
                         metric("Steps", "shoeprints.fill", Palette.pulse, count.formatted())
-                    } else if !receiver.relaying {
-                        StepReadings(day: date, receiver: receiver, compact: true) { _, totals in
-                            metric("Steps", "shoeprints.fill", Palette.pulse, totals.live?.formatted())
-                        }
                     } else {
-                        metric("Steps", "shoeprints.fill", Palette.pulse, nil)
+                        metric("Steps", "shoeprints.fill", Palette.pulse, count?.formatted())
                     }
                 }.accessibilityHint("Review experimental step counts by hour")
                 Button { energyOpen = true } label: {
-                    metric("Calories", "flame.fill", Palette.heart, preview.energy?.activeKcal.formatted(.number.precision(.fractionLength(0))), "kcal")
+                    metric("Calories", "flame.fill", Palette.heart, (context.sample ? preview.energy?.activeKcal : kcal)?.formatted(.number.precision(.fractionLength(0))), "kcal")
                 }
                 Button(action: openActivity) {
                     let km = distance.flatMap { $0 > 0 ? ($0 / 1000).formatted(.number.precision(.fractionLength(1...2))) : nil }
@@ -879,7 +1070,7 @@ struct DailyActivityStrip: View {
             }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 12).padding(.vertical, 14)
+        .padding(.horizontal, PrecisionLayout.panelInset).padding(.vertical, 9)
         .precisionSurface(tint: Palette.activity)
         .sheet(isPresented: $stepsOpen) {
             NavigationStack {
@@ -888,7 +1079,7 @@ struct DailyActivityStrip: View {
         }
         .sheet(isPresented: $energyOpen) {
             NavigationStack {
-                FeaturePage("Energy", context: context) { EnergyReview(energy: preview.energy) }
+                EnergyPage(context: context)
                     .toolbar { Button("Done") { energyOpen = false } }
             }
         }
@@ -915,12 +1106,14 @@ private struct StepReadings<Content: View>: View {
     let day: Date
     let receiver: Receiver
     var compact = false
+    var exclusions: [DateInterval] = []
     @ViewBuilder let content: ([LiveDatabase.StepHour], LiveDatabase.StepTotals) -> Content
     private struct Request: Equatable {
         let day: Date
         let revision: Int
         let cutoff: Date
         let retry: Bool
+        let exclusions: [DateInterval]
     }
 
     @State private var loaded: (Request, [LiveDatabase.StepHour])?
@@ -932,22 +1125,22 @@ private struct StepReadings<Content: View>: View {
             let start = Calendar.current.startOfDay(for: day)
             let current = Calendar.current.isDate(start, inSameDayAs: clock.date)
             let key = Request(day: start, revision: receiver.archiveRevision,
-                              cutoff: current ? Date(timeIntervalSinceReferenceDate: floor(clock.date.timeIntervalSinceReferenceDate / 60) * 60) : start, retry: retry)
+                              cutoff: current ? Date(timeIntervalSinceReferenceDate: floor(clock.date.timeIntervalSinceReferenceDate / 60) * 60) : start, retry: retry, exclusions: exclusions)
             Group {
                 if failed == key, compact {
                     content([], .init(hours: []))
                 } else if failed == key {
                     Button("Couldn’t read movement. Try again") { retry.toggle() }.frame(minHeight: 44)
                 } else if let loaded, loaded.0.day == key.day, loaded.0.revision == key.revision,
-                          loaded.0.retry == key.retry, loaded.0.cutoff <= key.cutoff {
+                          loaded.0.exclusions == key.exclusions, loaded.0.retry == key.retry, loaded.0.cutoff <= key.cutoff {
                     content(loaded.1, .init(hours: loaded.1))
                 } else {
-                    ProgressView("Checking movement…")
+                    if compact { content([], .init(hours: [])) } else { ProgressView("Checking movement…") }
                 }
             }
             .task(id: key) {
                 do {
-                    let hours = try await receiver.recorder.database.stepHours(on: start, through: clock.date)
+                    let hours = try await receiver.recorder.database.stepHours(on: start, through: clock.date, excluding: exclusions)
                     if !Task.isCancelled { loaded = (key, hours) }
                 } catch {
                     if !Task.isCancelled { failed = key }
