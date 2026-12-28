@@ -23,11 +23,21 @@ These experiments used one band. The live tests below ran on firmware 50.44.1.0.
 - **Optical comparison (B115).** After removing the baseline, four of six columns matched the band's pulse frequency in both short windows. The remaining two matched in neither window. That leaves emitter identity, red and infrared assignment and oxygen estimation unresolved.
 - **Step counter (B125–B128).** Across 184 consecutive reports the count stayed flat during seated rest and seated arm swings with zero footfalls. A short walk appeared to undercount. A longer walk appeared closer, but the display was recalled after an interruption. Neither walk had a reliable enough reference to report percentage accuracy.
 
+### Replay across 32 Mac archives
+
+The recordings include partial and overlapping sessions. These totals describe decoder inputs, so they cannot be summed to infer unique beats or hours worn.
+
+| Signal | Retained observations (B411) | Quality check |
+| --- | --- | --- |
+| Optical | 3,680 frames × 6 columns × 25 samples = **552,000 values** | Two columns had zero drive throughout, consistent with ambient light. |
+| Motion | 997 full frames and 17 short frames | Of 404 matching optical and motion timestamps, 403 had both motion groups complete. |
+| Standard heart rate | 7,637 packets with 6,025 interval words | 36 gaps between receipts exceeded two seconds. An interval word does not prove an independently timed beat. |
+
 ### Stored versus live delivery
 
 A shared phone connection received 41 stored-format records during a wear test (B85). The initiating client was uncertain. Standalone listening (B92) yielded no stored transfer. Listening alone cannot rule out a request-driven sync.
 
-Separately, replay across 32 local research archives found 3,680 live optical packets with the expected 25-value configuration and no stored optical packets (R238). This checks the decoder against retained traffic. It cannot establish what the band saved internally, and some captures failed other continuity checks.
+All 3,680 optical frames above were live. The replay found no stored optical frames (R238). This checks the decoder against retained traffic. It cannot establish what the band saved internally, and some captures failed other continuity checks.
 
 A convincing offline test would recover a known disconnected interval, verify timestamps and sequence continuity, then confirm that reconnecting leaves one durable copy of each record.
 
