@@ -89,7 +89,7 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 | Accelerometer | 🟡 Three signed axes at about 100 samples/s | Research motion analysis | Verify axis directions and scale in g |
 | Gyroscope | 🟡 Three signed axes at about 100 samples/s | Research rotation analysis | Verify axis directions, bias and degrees per second |
 | Skin temperature | 🟠 Candidate field in stored records | Experimental °F display when eligible records exist | Confirm the field measures wrist temperature and check calibration |
-| ECG electrodes | 🟠 Filtered R17 and raw R16 decoders | Research build can request live ECG and review qualifying traces | Verify a complete session on this MG and calibrate timing and amplitude |
+| ECG electrodes | 🟠 Filtered R17 and raw R16 decoders | [Review saved traces in both builds](#ecg-and-overnight-oxygen). Only the research build can request live ECG | Verify a complete session on this MG and calibrate timing and amplitude |
 
 🟡 Live raw samples decoded · 🟠 Experimental field or acquisition path
 
@@ -109,7 +109,7 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 | Movement | Counter changes and experimental activity suggestions | A counter increment may differ from a footfall |
 | Skin temperature | Candidate field in hundredths of °C, displayed in °F | Wrist calibration unverified |
 | Blood oxygen | Experimental estimate from saved 30-second sleep windows | A single code is insufficient. The mapping is unverified on this MG |
-| ECG | Research-only recording controls and continuous trace review | Synthetic tests only for the new workflow. No rhythm classification |
+| ECG | Saved trace review in both builds. Recording controls in the research build | Synthetic tests only for the new workflow. No rhythm classification |
 | Blood pressure | Cuff calibration research and eligibility logic | No validated pressure output |
 | Stored history | Replay, conflict checks, charts and coverage | Automatic retrieval after disconnection remains unverified |
 
@@ -117,7 +117,16 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 
 ### ECG and overnight oxygen
 
-On the ECG page, Froop can review saved electrical signals. Only the opt-in research build offers live capture. The normal build sends no ECG commands. Health Monitor shows an **experimental oxygen estimate** only when qualifying overnight band reports are available. Neither feature provides a clinical result.
+| Capability | Standard Froop app | Opt-in research build | Evidence so far |
+| --- | --- | --- | --- |
+| Live ECG · R17 | Review saved signals | Select wrist, start live output, record and stop | Simulated Bluetooth session passed. No complete recording verified on our MG |
+| Filtered ECG waveform | Plot the last qualifying continuous attempt or a separate packet | Same review after capture | Up to 100 samples per packet, nominally 100 Hz. Voltage scale unverified |
+| Raw ECG · R16 | Decode existing raw records and inspect individual packets | Same decoder. No request to save raw ECG on the band | Up to 500 signed 18-bit samples per packet, nominally 500 Hz. Synthetic decoding tests passed |
+| ECG interruption recovery | No ECG control commands | Stop generation, close live output and check for silence while heart rate continues | Simulated cancellation, refusal and stop-only recovery tested |
+| Overnight oxygen · R18 | Experimental percentage in Health Monitor and Blood Oxygen when qualifying reports exist | Same calculation | Synthetic records tested. No independent accuracy result on this MG |
+| Red and infrared channels | No wavelength assignment | Inspect raw optical columns | Six populated columns observed. Their wavelengths remain unresolved |
+
+The oxygen estimate uses saved band reports. It does not derive saturation from the live optical columns. ECG traces remain in band units. Froop does not provide rhythm screening or a diagnostic report.
 
 [How Froop screens signals and handles missing data](research/README.md#ecg-and-oxygen-methods)
 

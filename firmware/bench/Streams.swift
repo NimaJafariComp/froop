@@ -849,6 +849,7 @@ struct StreamTrial {
     }
 
     mutating func restore(_ streams: Set<StreamKind>) -> Bool {
+        guard !streams.contains(.ecg) else { return false }
         pending.formUnion(streams)
         guard !pending.isEmpty else { return true }
         var confirmed = true
@@ -882,7 +883,8 @@ struct StreamTrial {
     }
 
     mutating func singleTrial(_ kind: StreamKind) -> Bool {
-        guard pending.isEmpty, link.observe([]) else { return false }
+        // ECG requires separate generation and output controls in SensorTrial.
+        guard kind != .ecg, pending.isEmpty, link.observe([]) else { return false }
         let observed = begin(kind) && link.observe([kind])
         return restore(pending) && observed && !link.cancelled
     }

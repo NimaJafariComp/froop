@@ -1951,6 +1951,12 @@ struct SensorReviewCheck {
         separate.append(receipt(packet(4), 5, route: 4, recording: 2))
         separate.finish()
         precondition(separate.liveECG.filteredTiming.longest == 1)
+        // The ECG page receives only the contiguous contact attempt, without its tail.
+        let firstECG = impulses(packet(1), [0])
+        let lastECG = impulses(packet(2, progress: 100), [99], negative: true)
+        let trace = replay([firstECG, lastECG, packet(3)]).liveECG.reviewSamples
+        precondition(trace?.count == 200 && trace?.first == 1 && trace?.last == -1)
+        precondition(replay([firstECG, packet(3, progress: 100)]).liveECG.reviewSamples == nil)
         let attempt = replay([packet(1), packet(2, leads: false), packet(3), packet(4, progress: 100),
                               packet(5), packet(7)]).liveECG
         precondition(attempt.attempts == 2 && attempt.interruptions == 1 && attempt.reviews == 1)
