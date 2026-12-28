@@ -363,6 +363,9 @@ struct OpticalFrame {
         }
     }
 
+    // 50.41 writer input groups, in wire-block order. These are not LED selectors.
+    var inputs: [Int] { [1, 2, 3, blocks[3].a.settings.routeBit == 1 ? 6 : 4, 5] }
+
     var ambientCandidate: Bool {
         let fourth = blocks[3]
         return maverickRateHz != nil && fourth.a.settings.configuration == 0 &&
@@ -400,6 +403,78 @@ struct OpticalFrame {
                              settings: settings, samples: samples)
             }
             return .init(a: slot(21, 1, 7, stored?[i].a.samples), b: slot(221, 4, 14, stored?[i].b.samples))
+        }
+    }
+
+    // Count intermittent activity in blocks 2 and 3 separately from the fixed-gain
+    // waveform checks below. Neither the selector order nor a wavelength is inferred.
+    struct PairActivity: Sendable {
+        private struct Counts {
+            var screened = 0, longest = 0, bounded = 0, longestBounded = 0
+        }
+        private var completed = Counts(), current = Counts()
+        private var prior: (transport: Transport, channel: UInt8, index: UInt32, second: UInt32,
+                            phase: UInt16, rate: Int?, off: Bool, path: [UInt8]?)?
+        private var run = 0, startedAfterOff = false, disordered = false
+        private(set) var pairedFrames = 0
+        var screenedFrames: Int { completed.screened + current.screened }
+        var longestRun: Int { max(completed.longest, current.longest) }
+        var boundedRuns: Int { completed.bounded + current.bounded }
+        var longestBoundedRun: Int { max(completed.longestBounded, current.longestBounded) }
+
+        mutating func interrupt() {
+            completed = Counts(screened: screenedFrames, longest: longestRun,
+                               bounded: boundedRuns, longestBounded: longestBoundedRun)
+            current = Counts()
+            prior = nil
+            run = 0
+            startedAfterOff = false
+            disordered = false
+        }
+
+        mutating func add(_ frame: OpticalFrame, channel: UInt8) {
+            let pair = Array(frame.blocks[1...2])
+            if pair.allSatisfy({ !$0.a.samples.isEmpty }) { pairedFrames += 1 }
+            if let prior, prior.transport != frame.transport || prior.channel != channel { interrupt() }
+            if let prior, frame.index <= prior.index || frame.seconds <= prior.second {
+                // A reordered copy may contradict a previously complete run in this segment.
+                disordered = true
+                current = Counts()
+            }
+            guard !disordered else { return }
+            let rate = frame.maverickRateHz
+            let valid = rate != nil && frame.seconds > 0 && frame.seconds < .max && SensorStudy.gridPhase(frame.fraction)
+            let contiguous = valid && prior.map {
+                frame.index - $0.index == 1 && frame.seconds - $0.second == 1 &&
+                frame.fraction == $0.phase && rate == $0.rate
+            } == true
+            // An empty packet or a single populated member cannot bracket a burst.
+            let off = valid && pair.allSatisfy { $0.a.samples.isEmpty && $0.a.settings.configuration == 0 } &&
+                frame.blocks.contains { $0.a.samples.count == rate }
+            let routes = OpticalFrame.screened(pair, count: rate ?? 0)
+            var path: [UInt8]?
+            defer {
+                prior = (frame.transport, channel, frame.index, frame.seconds, frame.fraction, rate, off, path)
+            }
+            guard valid, let a = routes[0]?.singleDriveSource, let b = routes[2]?.singleDriveSource,
+                  routes[1]?.singleDriveSource == a, routes[3]?.singleDriveSource == b, a != b else {
+                if contiguous && off && startedAfterOff && run > 0 {
+                    current.bounded += 1
+                    current.longestBounded = max(current.longestBounded, run)
+                }
+                run = 0
+                startedAfterOff = false
+                return
+            }
+            // Allow gain and offset adjustments, but split if illumination or readout changes.
+            path = [a, b] + pair.flatMap { [$0.a.detector, $0.b.detector] }
+            if !contiguous || prior?.path != path {
+                run = 0
+                startedAfterOff = contiguous && prior?.off == true
+            }
+            run += 1
+            current.screened += 1
+            current.longest = max(current.longest, run)
         }
     }
 

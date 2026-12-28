@@ -568,6 +568,8 @@ private struct StoredIntervalPanel: View {
     private func details(_ selection: SensorReview.StoredSelection) -> some View {
         let result = selection.segment
         return DisclosureGroup("Recording details") {
+            LabeledContent("Reports where motion and selected state differ", value: String(selection.stateDifferences))
+            Text("The band can choose a different state source. These flags don’t establish sleep stages.").font(.footnote)
             if let window = selection.fiveMinute {
                 LabeledContent("Motion readings", value: "\(window.motionSeconds) of 300")
                 LabeledContent("Band state changes", value: String(window.stateChanges))
@@ -894,10 +896,15 @@ private struct OpticalSettings: View {
                 LabeledContent("Possible rate · 50.41 layout", value: frame.maverickRateHz.map { "\($0) Hz" } ?? "Unknown")
                 Text("Settings alone can’t confirm sample timing or identify wavelengths.")
                 if frame.ambientCandidate { Text("Block 4 may measure ambient light.") }
+                DisclosureGroup("What the light settings mean") {
+                    Text("In the band’s power tests, input 1 is green, 2 and 3 form a red and infrared pair, 5 is background infrared and 6 is ambient light.")
+                    Text("During normal wear the routing can change. Block 4 can carry input 6. The two columns in each block are detector readings.")
+                }
                 let sources = SensorReview.OpticalSource.blocks(frame)
                 ForEach(frame.blocks.indices, id: \.self) { i in
                     let block = frame.blocks[i]
                     DisclosureGroup("Block \(i + 1) · \(block.a.samples.count) codes per detector") {
+                        LabeledContent("Input group", value: String(frame.inputs[i]))
                         LabeledContent("Configuration", value: String(block.a.settings.configuration))
                         if i == 3 { LabeledContent("Route bit", value: String(block.a.settings.routeBit)) }
                         LabeledContent("Source screening", value: description(sources[i]))
@@ -944,6 +951,7 @@ private struct SummaryFields: View {
                 LabeledContent("Record index", value: String(row.index))
                 LabeledContent("Band second", value: String(row.seconds))
                 LabeledContent("Fraction code", value: String(row.fraction))
+                LabeledContent("Processing words · 32, 36", value: "\(row.processing32) · \(row.processing36)")
                 LabeledContent("Flags · 33, 36, 37", value: "\(row.flags33) · \(row.quality) · \(row.alternate37)")
                 LabeledContent("Word and status · 38, 40", value: "\(row.word38) · \(row.status40)")
                 LabeledContent("Motion · 41", value: String(row.motion41))
@@ -954,6 +962,16 @@ private struct SummaryFields: View {
                 }
                 LabeledContent("Counter slots · 57, 61", value: "\(row.counter) · \(row.alternateCounter)")
                 LabeledContent("Thermal · 69, 71", value: "\(row.thermalA) · \(row.thermalB)")
+                let thermal = row.thermalHypothesis
+                if let a = thermal.auxA {
+                    LabeledContent("Auxiliary A · scaled", value: a.formatted(.number.precision(.fractionLength(1))))
+                }
+                if let b = thermal.auxB {
+                    LabeledContent("Auxiliary B · scaled", value: b.formatted(.number.precision(.fractionLength(1))))
+                }
+                if thermal.auxA != nil || thermal.auxB != nil {
+                    Text("The band stores these values in tenths. We can’t yet tell which sensor each comes from.").font(.footnote)
+                }
                 LabeledContent("Skin code · 73", value: row.skinUnavailable ? "Unavailable (−5000)" : String(row.skinSigned))
                 LabeledContent("Status · 75, 77, 79", value: "\(row.status75) · \(row.status77) · \(row.status79)")
                 LabeledContent("State · 81", value: String(row.state81))
@@ -961,6 +979,7 @@ private struct SummaryFields: View {
                 LabeledContent("Mean codes · 106, 107", value: "\(row.mean106) · \(row.mean107)")
                 LabeledContent("Signal · 108", value: row.signal108.map(String.init) ?? "Unavailable")
                 LabeledContent("Signal · 109", value: row.signal109.map(String.init) ?? "Unavailable")
+                LabeledContent("Raw diagnostics · 108, 109, 113", value: "\(row.raw108) · \(row.raw109) · \(row.raw113)")
                 LabeledContent("Quality · 113", value: row.quality113.map { String($0) } ?? "Unavailable")
             }
         }
@@ -1083,7 +1102,8 @@ struct SensorPanels: View {
                 LabeledContent("Oxygen code", value: String(row.code82))
                 Text(row.ambiguousOxygenCode ? "98 can also mean a missing input. Oxygen percentage unavailable." :
                     "This code can include status flags. Oxygen percentage unavailable.").font(.footnote)
-                LabeledContent("State flag", value: String(describing: row.maverickState).capitalized)
+                LabeledContent("Selected state", value: String(describing: row.maverickState).capitalized)
+                LabeledContent("Motion state", value: String(describing: row.maverickMotionState).capitalized)
                 LabeledContent("Activity code", value: String(row.activity))
                 LabeledContent("Cadence field", value: String(row.word59))
                 LabeledContent("Counter flags", value: String(row.counterFlags))
@@ -1116,6 +1136,10 @@ struct SensorPanels: View {
                     }
                 } else {
                     LabeledContent("Samples with flags", value: String(status.sampleFlags.filter { $0 != 0 }.count))
+                    let marks = status.sampleFlagCounts
+                    LabeledContent("Lead flag · samples", value: String(marks.leadState))
+                    LabeledContent("Sample status flag", value: String(marks.perSample))
+                    if marks.reserved > 0 { LabeledContent("Other flags", value: String(marks.reserved)) }
                     let pairs = status.maverickLeadIQ
                     if !pairs.isEmpty {
                         DisclosureGroup("Lead diagnostics · signed I / Q codes") {
@@ -1154,6 +1178,11 @@ struct SensorPanels: View {
                     }
                     Text("Sample time and delivery delay remain unverified.").font(.footnote)
                 }
+                if let motion = row.motionSummary { LabeledContent("Motion summary · band units", value: String(motion)) }
+                if let axes = row.axesSummary {
+                    LabeledContent("Axis summary · XYZ", value: "\(axes.x) · \(axes.y) · \(axes.z)")
+                }
+                if let burst = row.compactBurst { LabeledContent("Burst code", value: String(burst)) }
                 if let index = row.embeddedIndexLow { LabeledContent("Index low word", value: String(index)) }
                 if let source = row.source { LabeledContent("Source code", value: String(source)) }
                 if let steps = row.stepCount { LabeledContent("Step field", value: String(steps)) }
@@ -1167,7 +1196,8 @@ struct SensorPanels: View {
                     if column.clipped { LabeledContent("Ambiguous deltas", value: String(column.rails)) }
                     if column.prefix.count != column.deltas.count + 1 { Text("Incomplete column").font(.footnote) }
                 }
-            case .compact(let codes, let burst, let rails):
+            case .compact(let codes, let burst, let rails, let motion):
+                if let motion { LabeledContent("Motion summary · band units", value: String(motion)) }
                 if rails > 0 { LabeledContent("Ambiguous deltas", value: String(rails)) }
                 LabeledContent("Record index", value: String(record.index))
                 LabeledContent("Header fraction code", value: String(record.fraction))

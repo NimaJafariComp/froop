@@ -20,7 +20,58 @@ import Foundation
         return RunRecord(start: at(offset), end: at(offset + 10), seconds: 10, source: .timer, effort: effort)
     }
 
+    private static func opticalPairActivity() {
+        func frame(_ i: UInt8, on: Bool = true, hz: UInt8 = 25, stored: Bool = false,
+                   edit: (inout [UInt8]) -> Void = { _ in }) -> OpticalFrame {
+            var bytes = [UInt8](repeating: 0, count: 2140)
+            bytes[8...11] = [stored ? 47 : 43, 20, hz == 25 ? 129 : 0, i]
+            bytes[15] = i
+            bytes[23] = hz
+            bytes[26] = hz
+            for base in [448, 870] {
+                bytes[base] = on ? hz : 0
+                bytes[base + 1] = base == 448 ? 3 : 2
+                bytes[base + 2] = i // changing drive, fixed selector
+                bytes[base + 7] = 1
+                bytes[base + 14] = 2
+                bytes[base + 21] = 11
+                bytes[base + 221] = 12
+            }
+            edit(&bytes)
+            return OpticalFrame(bytes[...])!
+        }
+        precondition(frame(1).inputs == [1, 2, 3, 6, 5] && frame(1, hz: 50).inputs == [1, 2, 3, 4, 5])
+        for hz: UInt8 in [25, 50] {
+            var activity = OpticalFrame.PairActivity()
+            for i: UInt8 in 1...23 {
+                activity.add(frame(i, on: i != 1 && i != 23, hz: hz, stored: hz == 50), channel: 4)
+                if i < 23 { precondition(activity.boundedRuns == 0) }
+            }
+            precondition(activity.pairedFrames == 21 && activity.screenedFrames == 21)
+            precondition(activity.longestRun == 21 && activity.longestBoundedRun == 21 && activity.boundedRuns == 1)
+            activity.interrupt()
+            activity.add(frame(1), channel: 4)
+            activity.add(frame(1), channel: 4)
+            precondition(activity.screenedFrames == 21 && activity.boundedRuns == 1)
+        }
+        for bad in [frame(3) { $0[447] = 1 }, frame(3) { $0[448] = 24 }, frame(3) { $0[449] = 2 },
+                    frame(3) { $0[469...472] = [255, 255, 7, 0] }, frame(3) { $0[23] = 50 },
+                    frame(3) { $0[19] = 1 }, frame(3) { $0[875] = 1 }, frame(3) { $0[870] = 0 }] {
+            var activity = OpticalFrame.PairActivity()
+            for f in [frame(1, on: false), frame(2), bad, frame(4), frame(5, on: false)] {
+                activity.add(f, channel: 4)
+            }
+            precondition(activity.screenedFrames == 2 && activity.longestRun == 1 && activity.boundedRuns == 0)
+        }
+        for split in [frame(3, stored: true), frame(3) { $0[455] = 3 }, frame(4), frame(3, hz: 50)] {
+            var activity = OpticalFrame.PairActivity()
+            for f in [frame(1, on: false), frame(2), split, frame(5, on: false)] { activity.add(f, channel: 4) }
+            precondition(activity.longestRun == 1 && activity.boundedRuns == 0)
+        }
+    }
+
     static func main() throws {
+        opticalPairActivity()
         try workouts()
         try workoutDetection()
         sleepDetection()

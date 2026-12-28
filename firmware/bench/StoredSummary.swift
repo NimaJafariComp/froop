@@ -11,6 +11,7 @@ struct StoredSummary {
     enum SourceBits: UInt8 { case neither, selectionOnly, retainedOnly, both }
     var sourceBits: SourceBits { SourceBits(rawValue: (quality >> 4) & 3)! }
     let intervals: [UInt16]
+    let processing32, processing36: UInt32
     let flags33, alternate37, status40: UInt8
     let word38: UInt16
     let motion41: Float
@@ -23,8 +24,14 @@ struct StoredSummary {
     let state81, code82: UInt8
     let status104, status105: UInt8
     let mean106, mean107: UInt8
-    let signal108, signal109: Int8?
-    let quality113: Float?
+    let raw108, raw109: UInt8
+    let raw113: UInt32
+    var signal108: Int8? { raw108 == 128 ? nil : Int8(bitPattern: raw108) }
+    var signal109: Int8? { raw109 == 128 ? nil : Int8(bitPattern: raw109) }
+    var quality113: Float? {
+        let value = Float(bitPattern: raw113)
+        return value.isFinite ? value : nil
+    }
 
     // B38. The 50.41.1.0 skin path scales Celsius by 100 and emits −50 °C on error.
     var skinSigned: Int16 { Int16(bitPattern: skin) }
@@ -106,6 +113,10 @@ struct StoredSummary {
         var oxygenContext: Bool { self == .sleep || self == .up }
     }
     var maverickState: MaverickState { MaverickState(rawValue: restCode)! }
+    // Motion writes bits 29–30. Byte 81 may select a different state source.
+    // Agreement is a routing observation, never independent sleep validation.
+    var maverickMotionState: MaverickState { MaverickState(rawValue: UInt8((processing32 >> 29) & 3))! }
+    var maverickStatesAgree: Bool { maverickMotionState == maverickState }
     // The estimator also emits status values. Preserve the byte without assigning %.
     var maverickOxygenCode: UInt8 { code82 }
 
@@ -134,6 +145,9 @@ struct StoredSummary {
     }
 
     var ambiguousOxygenCode: Bool { code82 == 98 }
+    // 98 also occurs with either rolling mean at zero. Even the remaining
+    // codes can include status overrides. Keep these unitless.
+    var maverickOxygenCandidate: UInt8? { inBand82 && !ambiguousOxygenCode ? code82 : nil }
 
     enum MaverickCounterSource { case imu, alternate, unknown }
     var maverickCounterSource: MaverickCounterSource {
@@ -199,11 +213,13 @@ struct StoredSummary {
     init?(_ frame: ArraySlice<UInt8>) {
         guard case let .summary(index, seconds, motion, counter) = CandidateRecord.decode(frame) else { return nil }
         func word(_ i: Int) -> UInt16 { UInt16(frame[i]) | UInt16(frame[i + 1]) << 8 }
-        func float(_ i: Int) -> Float { Float(bitPattern: UInt32(word(i)) | UInt32(word(i + 2)) << 16) }
+        func wide(_ i: Int) -> UInt32 { UInt32(word(i)) | UInt32(word(i + 2)) << 16 }
         self.index = index
         self.seconds = seconds
         fraction = word(19)
         pulse = frame[22]
+        processing32 = wide(32)
+        processing36 = wide(36)
         flags33 = frame[33]
         quality = frame[36]
         alternate37 = frame[37]
@@ -212,7 +228,7 @@ struct StoredSummary {
         intervals = (0..<Int(frame[23])).map { word(24 + 2 * $0) }
         motion41 = motion
         // Per-axis candidate limits, not a test for rest or skin contact.
-        let x = float(45), y = float(49), z = float(53)
+        let x = Float(bitPattern: wide(45)), y = Float(bitPattern: wide(49)), z = Float(bitPattern: wide(53))
         axes45 = abs(x) <= 16 && abs(y) <= 16 && abs(z) <= 16 ? SIMD3(x, y, z) : nil
         self.counter = counter
         word59 = word(59)
@@ -231,24 +247,25 @@ struct StoredSummary {
         status105 = frame[105]
         mean106 = frame[106]
         mean107 = frame[107]
-        signal108 = frame[108] == 128 ? nil : Int8(bitPattern: frame[108])
-        signal109 = frame[109] == 128 ? nil : Int8(bitPattern: frame[109])
-        let value = float(113)
-        quality113 = value.isFinite ? value : nil
+        raw108 = frame[108]
+        raw109 = frame[109]
+        raw113 = wide(113)
     }
 
     static func sourceReport(_ rows: [Self]) -> String {
         var source = [Int](repeating: 0, count: 4)
         var states = [Int](repeating: 0, count: 4)
-        var inside = 0, outside = 0
+        var inside = 0, outside = 0, stateMatches = 0
         for row in rows {
             source[Int(row.sourceBits.rawValue)] += 1
             states[Int(row.restCode)] += 1
+            if row.maverickStatesAgree { stateMatches += 1 }
             guard row.maverickOxygenCode != 0 else { continue }
             if row.maverickState.oxygenContext { inside += 1 } else { outside += 1 }
         }
         return " B410 byte36 neither/4-only/5-only/both \(source)"
             + " 50.41.1.0 layout hypothesis wake/still/sleep/up \(states)"
+            + " motion/selected state matches \(stateMatches)/\(rows.count)"
             + " nonzero 82 inside/outside oxygen context \(inside)/\(outside)"
     }
 

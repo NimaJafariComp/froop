@@ -200,6 +200,21 @@ struct SensorReviewCheck {
             if case .optical(let f) = review.additional?.detail { frame = f } else { frame = review.liveOpticalFrame }
             guard let frame else { preconditionFailure() }
             precondition(frame.maverickRateHz == 25 && frame.ambientCandidate)
+            precondition(frame.inputs == [1, 2, 3, 6, 5])
+            var activity = SensorReview.Window()
+            for n in 1...4 {
+                let data = packet(UInt8(40+n), stored: stored) { bytes in
+                    guard n == 2 || n == 3 else { return }
+                    for base in [448,870] {
+                        bytes[(base-1)...(base+420)] = Array(bytes[25...446])[...]
+                        bytes[base+1] = base == 448 ? 3 : 2
+                    }
+                }
+                activity.append(receipt(data, Int64(n)))
+            }
+            activity.finish()
+            let pair = (stored ? activity.storedTiming : activity.liveTiming).pairActivity
+            precondition(pair.pairedFrames == 2 && pair.boundedRuns == 1 && pair.longestBoundedRun == 2)
             precondition(SensorReview.OpticalSource.blocks(frame) == [.selected(4), .empty, .empty, .noDrive, .selected(4)])
             precondition(frame.blocks[0].a.settings.range == .max && frame.blocks[0].a.settings.offset == .min)
             precondition(frame.blocks[3].b.settings.routeBit == 1 && frame.blocks[0].a.settings.routeBit == 0)
@@ -2535,6 +2550,15 @@ struct SensorReviewCheck {
         let page = try await database.sensorReplay(in: 1, after: 2, limit: 1)
         guard case let .summary(row) = page.first?.additional?.detail else { preconditionFailure() }
         precondition(row.thermalHypothesis.skin == 33 && row.maverickIMUCounter == 15)
+        precondition(!row.maverickStatesAgree && row.maverickMotionState == .wake && row.maverickOxygenCandidate == nil)
+        var matched = Array(summary)
+        matched[35] = 0x40
+        matched[82] = 96
+        matched[108] = 128
+        matched[113...116] = [255,255,255,255]
+        guard let copy = StoredSummary(matched[...]) else { preconditionFailure() }
+        precondition(copy.maverickStatesAgree && copy.maverickOxygenCandidate == 96)
+        precondition(copy.raw108 == 128 && copy.signal108 == nil && copy.raw113 == .max && copy.quality113 == nil)
         precondition(row.maverickState == .sleep && row.code82 == 98 && page.first?.pulseSeconds == nil)
         var raw = Data(repeating: 0, count: 1584)
         raw.replaceSubrange(0..<16, with: [170, 1, 40, 6, 1, 0, 205, 224, 43, 16, 0, 3, 0, 0, 0, 51])
@@ -2595,6 +2619,12 @@ struct SensorReviewCheck {
         review.append(receipt(paired, 3))
         guard case let .research(record) = review.additional?.detail else { preconditionFailure() }
         precondition(record.optical.map { $0.prefix.count } == [24, 24])
+        precondition(record.motionSummary == 0 && record.axesSummary == .zero)
+        var summaryBytes = Array(paired)
+        summaryBytes[131...134] = [0, 0, 128, 63]
+        summaryBytes[135...138] = [0, 0, 0, 192]
+        let decoded = ResearchRecord(summaryBytes[...])
+        precondition(decoded?.motionSummary == 1 && decoded?.axesSummary?.x == -2)
         func research(_ subtype: UInt8) -> ResearchRecord {
             var bytes = paired
             bytes[21] = subtype
@@ -2660,7 +2690,8 @@ struct SensorReviewCheck {
         short.replaceSubrange(84..<88, with: [216, 89, 27, 70])
 
         review.append(receipt(short, 4))
-        guard case let .compact(prefix, _, rails) = review.additional?.detail else { preconditionFailure() }
+        guard case let .compact(prefix, _, rails, motionCode) = review.additional?.detail else { preconditionFailure() }
+        precondition(motionCode == 0)
         precondition(rails == 1 && prefix == [-1] && review.alignedPairs == 0 && review.unscreened == 4)
         var compressed = SensorReview.Window()
         compressed.append(receipt(paired, 3))

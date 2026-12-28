@@ -103,12 +103,29 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 | Optical pulse sensing (PPG) | 🟡 Six signed columns at about 25 values/s each | Live heart rate in Froop via a separate processed report. Raw columns for research only | Map green, red and infrared light to samples and confirm gain |
 | Accelerometer | 🟡 Three signed axes at about 100 samples/s | Research motion analysis | Verify axis directions and scale in g |
 | Gyroscope | 🟡 Three signed axes at about 100 samples/s | Research rotation analysis | Verify axis directions, bias and degrees per second |
-| Skin temperature | 🟠 Candidate field in stored records | Experimental °F display when eligible records exist | Confirm the field measures wrist temperature and check calibration |
+| Skin temperature | 🟠 R18 skin field and two auxiliary fields | Experimental °F display when eligible records exist | Confirm the field measures wrist temperature and check calibration |
 | ECG electrodes | 🟠 Filtered R17 and raw R16 decoders | [Review saved traces in both builds](#ecg-and-overnight-oxygen). Only the research build can request live ECG | Verify a complete session on this MG and calibrate timing and amplitude |
 
 🟡 Live raw samples decoded · 🟠 Experimental field or acquisition path
 
 **Which readings are separate?** Heart rate and optional beat intervals arrive as processed reports. Steps come from a counter. HRV, breathing, sleep and recovery are calculated. We have no verified direct blood-pressure channel or calibrated oxygen percentage. GPS comes from the phone.
+
+### What the firmware adds
+
+Froop reads **seven record formats** from a stock MG firmware study. The image was **50.41.1.0**. The physical band ran **50.44.1.0**. The table describes what Froop can decode when a matching packet arrives. It does not guarantee delivery on demand.
+
+| Record | Publication in the inspected build | What Froop does with it |
+| --- | --- | --- |
+| R16 / R17 | Live and history | Review raw and filtered ECG separately. Show lead and sample flags, signed lead diagnostics and reported signal problems. |
+| R18 | History | Read heart rate, beat intervals, motion, cadence, counter source, activity and temperature. Compare motion state against the band’s selected state and screen oxygen codes. |
+| R20 | Live and history | Preserve both detectors, light settings and alternate routing. Count periods when blocks 2 and 3 switch on together. |
+| R21 | Live and history | Read acceleration and rotation separately, including short groups, range codes and clipping. |
+| R22 | History | Decode tagged optical, movement and timing records. Show motion summaries and axis values where present. |
+| R26 | History | Recover compact optical samples up to the first ambiguous difference. Keep the original clock, burst code and separate motion field. |
+
+**What the lights tell us.** In firmware power tests CH1 is green, CH2 and CH3 form a red/infrared pair, CH5 is background infrared and CH6 is ambient. The fourth output block can carry input 6. These labels do not determine the colors during normal wear.
+
+**What our band actually sent.** Across 32 saved research sessions, all 3,680 optical packets used that alternate fourth input. Blocks 1, 4 and 5 carried 552,000 detector values in total. Blocks 2 and 3 stayed empty. We saw **zero paired bursts**. [How the detector works and what remains unknown](research/README.md#firmware-and-record-routing).
 
 ## Signal map
 
@@ -120,9 +137,9 @@ We track **five sensing functions** on the MG. Three delivered raw samples we co
 | Battery and firmware | Percentage and device information when exposed | Device-reported values |
 | Beat intervals | Optional timing words, screened RMSSD and breathing estimates | Timing quality and source matter |
 | Motion | Signed acceleration and rotation, around 100 samples/s | Research decoder. Physical scale and axes need calibration |
-| Optical | Approximately 25 values/s per active column | Wavelengths and gain unresolved |
+| Optical | Approximately 25 values/s per active column | Alternate input identified. Wavelength order and gain unresolved |
 | Movement | Counter changes and experimental activity suggestions | A counter increment may differ from a footfall |
-| Skin temperature | Candidate field in hundredths of °C, displayed in °F | Wrist calibration unverified |
+| Skin temperature | R18 skin estimate in hundredths of °C, displayed in °F | Wrist calibration unverified |
 | Blood oxygen | Experimental estimate from saved 30-second sleep windows | A single code is insufficient. The mapping is unverified on this MG |
 | ECG | Saved trace review in both builds. Recording controls in the research build | Synthetic tests only for the new workflow. No rhythm classification |
 | Blood pressure | Cuff calibration research and eligibility logic | No validated pressure output |

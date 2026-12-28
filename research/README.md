@@ -55,6 +55,26 @@ A convincing offline test would recover a known disconnected interval, verify ti
 | Blood pressure | Estimation research | No validated measurement or calibration model. Do not use for clinical decisions. |
 | Movement counter | Counter changes | Adjacent changes can be summarized with coverage. Counter increments are not established footfalls. |
 
+## Firmware and record routing
+
+The offline study of 50.41.1.0 traced seven packet builders and eleven publication paths. The app checks framing, length and checksums before decoding. Offsets below count from the beginning of the assembled frame. Publication to the history path does not establish retention or successful sync.
+
+| Source | Implementation and limits |
+| --- | --- |
+| [R18 summary](../firmware/bench/StoredSummary.swift) | Compare bits 5–6 of byte 35 with bits 4–5 of byte 81. The band may select another state source. Wake, still, sleep and up are coarse codes. They cannot distinguish REM, light and deep sleep. Preserve both processing words and raw diagnostics even when a signed value is unavailable. |
+| Thermal and power | The image contains AS6221 skin, ambient temperature, battery cell and fuel gauge paths. The signed sensor input uses 128 units per °C. R18 offset 73 instead uses hundredths of °C and can repeat a cached reading. Reject −5000. Fields 69 and 71 are scaled by ten but the exact sources remain uncertain. |
+| [Optical routing](../firmware/bench/Streams.swift) | R20 has five output blocks with two detectors each. Flag bit 0 redirects the fourth block to input group 6 in the studied writer. The 25/50 setting applies to optics. R21 carries its own motion counts. |
+| [Research records](../firmware/bench/ResearchRecord.swift) | R22 motion summary starts at 129 for tags 1, 2 and 4, 131 for tag 3, 83 for tag 5 and 133 for tag 9. Tags 1–4 carry three more axis fields. Tag 5 has a burst code at 29. Tag 6 samples every fourth motion entry. R26 carries motion at 75 independently of optical clipping. These fields stay in band units. |
+| [Electrical diagnostics](../firmware/bench/ElectricalStatus.swift) | R16 has signed 18-bit samples. Bit 7 marks grouped lead state and bit 6 marks per-sample status. Count the marks separately. Signed I/Q pairs describe the lead check. R17 provides filtered samples and status. No standalone diagnostic result follows from these fields. |
+
+### Finding short optical bursts
+
+[Independent research](https://github.com/LeonardSEO/wearable5.0/blob/main/FINDINGS.md) reported a 21-second interval with both middle blocks active. Froop screens **one-based blocks 2 and 3** separately for live and saved packets. Both must have full detector counts, valid codes and distinct single-drive sources. Gain can change. A complete burst requires quiet frames on both sides, stable routing and consecutive header times and indices. A gap cannot establish the end of a burst. Reordered headers invalidate the segment. The duration of a firmware power test is not a schedule for normal wear.
+
+Offline replay on 50.44.1.0 found no such pair across 3,680 optical packets. Of 1,014 motion packets, 997 were full and 17 were partial. The archives contained no R18 records. The 404 matching optical/motion headers do not prove simultaneous sampling or uninterrupted delivery. Synthetic 25 and 50 Hz fixtures exercise the detector including clipping, interruptions and reordered packets.
+
+Run `make -C firmware check-features` and `make sensor-check` to check the public fixtures. Firmware images and personal recordings are excluded.
+
 ## ECG and oxygen methods
 
 ### ECG · F57
@@ -69,7 +89,7 @@ The ECG page can plot the last qualifying continuous attempt in unscaled band un
 
 ### Overnight oxygen · F50
 
-Froop reads byte 82 in stored R18 records. Within each complete 30-second report, at least five seconds must have a sleep flag and a code from 70 through 100. A report with only code 98 among eligible seconds is ambiguous and excluded. Froop takes the median of the eligible seconds, then averages those medians with one vote per report. The detail screen also shows a stricter diagnostic that always excludes 98 and requires at least 21 usable seconds.
+The inspected firmware sends its oxygen estimator output to R18 byte 82. Status codes can override the result, and a zero input mean can produce 98. Froop cannot distinguish that fallback from a genuine 98 in isolation. Within each complete 30-second report, at least five seconds must have a sleep flag and a code from 70 through 100. A report with only code 98 among eligible seconds is ambiguous and excluded. Froop takes the median of the eligible seconds, then averages those medians with one vote per report. The detail screen also shows a stricter diagnostic that always excludes 98 and requires at least 21 usable seconds.
 
 This adapts a [published single-band comparison](https://github.com/LeonardSEO/wearable5.0/blob/f2963c19c5b159f6b6a4b8ebc9b816e30aa1b870/FINDINGS.md) with additional filtering. Agreement with a vendor summary on a different band does not establish accuracy here. The estimate needs saved records. It cannot be inferred from live heart rate alone and does not identify red or infrared wavelengths.
 

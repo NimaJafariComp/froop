@@ -13,7 +13,23 @@ struct ResearchRecord {
     private(set) var embeddedFraction, embeddedIndexLow, stepCount, cadence: UInt16?
     private(set) var source, activity: UInt8?
     private(set) var signChanges: SIMD3<UInt8>?
+    private(set) var motionSummary: Float?
+    private(set) var axesSummary: SIMD3<Float>?
+    private(set) var compactBurst: UInt16?
     var recognized: Bool { !optical.isEmpty || !acceleration.isEmpty }
+
+    // 50.41 copies the same processing word as R18 byte 41. Apply the same
+    // candidate screen independently of clipped optical differences.
+    private static func screenedMotion(_ bits: UInt32) -> Float? {
+        let value = Float(bitPattern: bits)
+        return (0...16).contains(value) ? value : nil
+    }
+
+    static func compactMotion(_ frame: ArraySlice<UInt8>) -> Float? {
+        guard frame.startIndex == 0, frame.count == 88, frame[8] == 47,
+              frame[9] == 26, frame[83] == 0 else { return nil }
+        return screenedMotion(frame[75...78].reversed().reduce(UInt32.zero) { $0 << 8 | UInt32($1) })
+    }
 
     init?(_ frame: ArraySlice<UInt8>) {
         guard frame.startIndex == 0, frame.count == 188, frame[8] == 47, frame[9] == 22 else { return nil }
@@ -42,7 +58,9 @@ struct ResearchRecord {
         case 5:
             embeddedSeconds = wide(23)
             embeddedFraction = word(27)
+            compactBurst = word(29)
             optical = [column(31, samples: 25)]
+            motionSummary = Self.screenedMotion(wide(83))
         case 6:
             stepCount = word(23)
             activity = frame[25]
@@ -57,8 +75,18 @@ struct ResearchRecord {
             embeddedIndexLow = word(29)
             source = frame[141]
             optical = [column(31, samples: 50)]
+            motionSummary = Self.screenedMotion(wide(133))
         default:
             break
+        }
+        if (1...4).contains(subtype) {
+            // Tag 3 shifts the R18-equivalent motion and axis words by two bytes.
+            let start = subtype == 3 ? 131 : 129
+            motionSummary = Self.screenedMotion(wide(start))
+            let x = Float(bitPattern: wide(start + 4))
+            let y = Float(bitPattern: wide(start + 8))
+            let z = Float(bitPattern: wide(start + 12))
+            if abs(x) <= 16, abs(y) <= 16, abs(z) <= 16 { axesSummary = SIMD3(x, y, z) }
         }
     }
 }

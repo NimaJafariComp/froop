@@ -83,7 +83,7 @@ struct SensorReview: Sendable {
         case optical(OpticalFrame)
         case motion(StoredMotion)
         case research(ResearchRecord)
-        case compact([Int64], UInt16, deltaRails: Int)
+        case compact([Int64], UInt16, deltaRails: Int, motion: Float?)
 
         init?(_ frame: ArraySlice<UInt8>) {
             switch (frame[8], frame[9]) {
@@ -108,7 +108,7 @@ struct SensorReview: Sendable {
                 self = .research(row)
             case (47, 26):
                 guard case let .optical(prefix, burst, rails) = CandidateRecord.decode(frame) else { return nil }
-                self = .compact(prefix, burst, deltaRails: rails)
+                self = .compact(prefix, burst, deltaRails: rails, motion: ResearchRecord.compactMotion(frame))
             default: return nil
             }
         }
@@ -803,6 +803,7 @@ struct SensorReview: Sendable {
         let meanRate: Double?
         let counterChange: Int?
         let activityPairs: Int
+        private(set) var stateDifferences = 0
         private(set) var rateCount = 0
         private(set) var pulse = PulseComparison()
         private(set) var intervals = StoredIntervals()
@@ -820,6 +821,7 @@ struct SensorReview: Sendable {
             var rates = 0, changes = 0, motion = 0, active = 0, unknown = 0
             var lowest = UInt8.max, highest = UInt8.min
             for (offset, row) in rows.enumerated() {
+                if !row.maverickStatesAgree { stateDifferences += 1 }
                 let fields = PulseFields(row)
                 pulse.add(fields)
                 thermal.add(row, after: previous)
@@ -1014,7 +1016,7 @@ struct SensorReview: Sendable {
                     if context.count > 20 {
                         inContext = true
                         overTwentyInContext += 1
-                        let codes = context.filter { !$0.ambiguousOxygenCode }.map(\.code82)
+                        let codes = context.compactMap(\.maverickOxygenCandidate)
                         if codes.count <= 20 { dependentOn98 += 1 }
                         else {
                             // Lower median keeps the result an observed code, never an interpolated 98.
@@ -1356,7 +1358,7 @@ struct SensorReview: Sendable {
                     }
                     frame = data
                     summary = row
-                case .compact(let codes, _, _) where codes.count == 25:
+                case .compact(let codes, _, _, _) where codes.count == 25:
                     eligible += 1
                     guard case .summary(let row) = pending[key] else {
                         pending[key] = .optical(receipt.frame)
@@ -1425,6 +1427,7 @@ struct SensorReview: Sendable {
         private(set) var storedMotion = 0, partialMotion = 0, clippedMotion = 0, offGridMotion = 0
         // R238. Header cadence only. A rate hypothesis never enables a waveform model.
         struct OpticalTiming: Sendable {
+            private(set) var pairActivity = OpticalFrame.PairActivity()
             private(set) var configured25 = 0, configured50 = 0, unknown = 0
             private(set) var stable25 = 0, stable50 = 0
             private(set) var screenedPackets = 0, singleSelector = 0, multipleSelectors = 0
@@ -1447,6 +1450,7 @@ struct SensorReview: Sendable {
             private var lastPairHz: Int?
 
             mutating func interrupt() {
+                pairActivity.interrupt()
                 completed.merge(segment, uniquingKeysWith: max)
                 segment.removeAll()
                 active.removeAll()
@@ -1464,6 +1468,7 @@ struct SensorReview: Sendable {
                 default: unknown += 1
                 }
                 if let lastHeader, lastHeader.channel != receipt.route { interrupt() }
+                pairActivity.add(frame, channel: receipt.route)
                 if let lastHeader, frame.index <= lastHeader.index || frame.seconds <= lastHeader.second {
                     // Late copies can invalidate a run that ended before the current frame.
                     if !disordered { excludedSegments += 1 }
@@ -1984,7 +1989,7 @@ struct SensorReview: Sendable {
                 for column in row.optical {
                     storedOptics.add(column.prefix, expected: column.deltas.count + 1, rails: column.rails)
                 }
-            case .compact(let prefix, let burst, let rails):
+            case .compact(let prefix, let burst, let rails, _):
                 compactMatches.add(extra, receipt)
                 compactTiming.add(extra, route: receipt.route, count: prefix.count, burst: burst)
                 storedOptics.r26 += 1
@@ -2926,7 +2931,7 @@ extension LiveDatabase {
                     reports[first.seconds] = OxygenReport(start: Date(timeIntervalSince1970: time),
                         hasContext: context, opticalMatch: matched || reports[first.seconds]?.opticalMatch == true,
                         candidate: runs.latestCandidate,
-                        sleepCodes: sleep.filter { !$0.ambiguousOxygenCode }.map(\.code82),
+                        sleepCodes: sleep.compactMap(\.maverickOxygenCandidate),
                         estimateCodes: sleep.map(\.code82))
                 }
             }

@@ -508,6 +508,17 @@ private struct RecordedSensorInputs: View {
             LabeledContent("Screened packets", value: String(timing.screenedPackets))
             LabeledContent("One distinct source selector", value: String(timing.singleSelector))
             LabeledContent("Multiple distinct selectors", value: String(timing.multipleSelectors))
+            let pair = timing.pairActivity
+            DisclosureGroup("Intermittent light · blocks 2 and 3") {
+                LabeledContent("Both blocks active", value: "\(pair.pairedFrames) packets")
+                LabeledContent("Two separate sources", value: "\(pair.screenedFrames) packets")
+                LabeledContent("Longest run", value: "\(pair.longestRun) packets")
+                LabeledContent("Complete bursts", value: String(pair.boundedRuns))
+                if pair.boundedRuns > 0 {
+                    LabeledContent("Longest complete burst", value: "\(pair.longestBoundedRun) packets")
+                }
+                Text("A complete burst starts and ends with both blocks quiet. The light colors are still unknown.")
+            }
             let runs = timing.longestRuns
             if timing.excludedSegments > 0 {
                 LabeledContent("Segments withheld for header order", value: String(timing.excludedSegments))
