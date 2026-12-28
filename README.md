@@ -8,7 +8,7 @@
   <a href="research/README.md"><img alt="Research preview" src="https://img.shields.io/badge/status-research_preview-bba2ff?style=flat-square&labelColor=202329"></a>
 </p>
 
-<p align="center"><a href="#run-froop">Run Froop</a> · <a href="#mg-experiment">MG results</a> · <a href="#signal-map">Signal map</a> · <a href="#accuracy">Accuracy</a> · <a href="DESIGN.md">Design</a> · <a href="lab/README.md">Signal lab</a> · <a href="research/feature-map.csv">125 research targets</a></p>
+<p align="center"><a href="#run-froop">Run Froop</a> · <a href="#mg-experiment">MG results</a> · <a href="#mg-sensors">Sensors</a> · <a href="#signal-map">Signal map</a> · <a href="#accuracy">Accuracy</a> · <a href="DESIGN.md">Design</a> · <a href="lab/README.md">Signal lab</a> · <a href="research/feature-map.csv">125 research targets</a></p>
 
 **Froop** is a local-first iPhone app for exploring heart rate, sleep and training load from a wearable. Built by [Nima Jafari](https://github.com/NimaJafariComp). The app records supported Bluetooth readings, keeps a local history and lets you inspect the data behind each estimate.
 
@@ -78,6 +78,22 @@ The filter matches an advertised name. It does not establish device identity cry
 **Offline sync remains an open question.** The phone received 41 stored-format records on a shared connection. A standalone listening test saw no transfer. We have yet to demonstrate that Froop can recover a known gap on its own.
 
 [Read the experiment notes](research/README.md#physical-mg-tests) for controls, incomplete runs and replay results.
+
+## MG sensors
+
+We track **five sensing functions** on the MG. Three delivered raw samples we could decode in live research tests. The count groups optical wavelengths together and counts acceleration and rotation separately, even when they share a chip. It is not a complete count of electronic components.
+
+| Sensing function | What we decoded | Usable today | Still open |
+| --- | --- | --- | --- |
+| Optical pulse sensing (PPG) | 🟡 Six signed columns at about 25 values/s each | Live heart rate in Froop via a separate processed report. Raw columns for research only | Map green, red and infrared light to samples and confirm gain |
+| Accelerometer | 🟡 Three signed axes at about 100 samples/s | Research motion analysis | Verify axis directions and scale in g |
+| Gyroscope | 🟡 Three signed axes at about 100 samples/s | Research rotation analysis | Verify axis directions, bias and degrees per second |
+| Skin temperature | 🟠 Candidate field in stored records | Experimental °F display when eligible records exist | Confirm the field measures wrist temperature and check calibration |
+| ECG electrodes | 🔴 Candidate packet formats only | No verified standalone waveform | Capture a complete recording and validate timing and amplitude |
+
+🟡 Live raw samples decoded · 🟠 Candidate interpretation · 🔴 Standalone signal unverified
+
+**Which readings are separate?** Heart rate and optional beat intervals arrive as processed reports. Steps come from a counter. HRV, breathing, sleep and recovery are calculated. We have no verified direct blood-pressure channel or calibrated oxygen percentage. GPS comes from the phone.
 
 ## Signal map
 
